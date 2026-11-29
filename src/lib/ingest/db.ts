@@ -37,18 +37,25 @@ export async function insertChunks(db: Db, table: string, rows: object[], size =
   }
 }
 
-/** PostgREST caps responses (1000 rows by default), so page through everything. */
+/**
+ * PostgREST caps responses (1000 rows by default), so page through everything.
+ * `order` must be a unique key (or end in one): paging without a stable order can skip or repeat rows.
+ */
 export async function selectAll<T>(
   db: Db,
   table: string,
   columns: string,
+  order: string | string[],
   apply?: (q: any) => any,
 ): Promise<T[]> {
+  const orderCols = Array.isArray(order) ? order : [order];
   const out: T[] = [];
   const page = 1000;
   for (let from = 0; ; from += page) {
-    let q = db.from(table).select(columns).range(from, from + page - 1);
+    let q = db.from(table).select(columns);
     if (apply) q = apply(q);
+    for (const c of orderCols) q = q.order(c, { ascending: true });
+    q = q.range(from, from + page - 1);
     const { data, error } = await q;
     fail(`${table} select`, error);
     out.push(...((data ?? []) as T[]));

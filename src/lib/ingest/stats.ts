@@ -25,6 +25,7 @@ export async function loadPfrToGsis(db: Db): Promise<Map<string, string>> {
     db,
     'players',
     'pfr_id,gsis_id',
+    'sleeper_id',
     (q) => q.not('pfr_id', 'is', null).not('gsis_id', 'is', null),
   );
   return new Map(rows.map((r) => [r.pfr_id, r.gsis_id]));

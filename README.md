@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TradeEdge: Phase 2 (data ingestion & caching)
 
-## Getting Started
+Drops into the Next.js app scaffolded in Phase 3 (`src/lib`, `src/app/api`). Everything here is server-side.
 
-First, run the development server:
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm test                                   # 34 tests; schema tests run the real SQL in an in-process Postgres
+TRADEEDGE_FIXTURES=/path/to/csvs npm test  # also runs the transforms over real 2026 downloads
+cp .env.example .env.local                 # fill in Supabase keys + CRON_SECRET + ADMIN_SECRET
+supabase db push                           # applies supabase/migrations/0001 + 0002
+npm run sync -- all --force                # first load, in dependency order
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+On-demand sync (admin, env-var secret):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+curl -X POST https://<app>/api/admin/sync -H "x-admin-secret: $ADMIN_SECRET" \
+     -H "content-type: application/json" -d '{"jobs":["nflverse"],"force":true}'
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## What runs when
 
-## Learn More
+| Job | Route | Schedule | Guard |
+|---|---|---|---|
+| FantasyCalc values | `/api/cron/fantasycalc` | every 4h | per format: DB trigger + app check, 3h minimum; 30 min backoff after an error |
+| Sleeper players + id map | `/api/cron/sleeper-players` | daily 08:30 UTC | skip if < 20h since last success |
+| nflverse + ffopportunity + snaps | `/api/cron/nflverse` | Wed 09:00 UTC | skip if < 6 days since last success |
 
-To learn more about Next.js, take a look at the following resources:
+The cron runs every 4h, not 3h, on purpose: a 3h cadence would sometimes land a few seconds inside the window and skip a whole cycle. `force` never overrides the FantasyCalc rule. Vercel's Hobby plan only allows daily crons; use Pro or an external scheduler hitting these routes with the bearer secret.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Only the formats that matter are fetched: each saved league's effective format, its Redraft/Dynasty twin, and the public defaults (12-team 1QB full-PPR, both modes).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Data sources as verified on 2026-11-24
 
-## Deploy on Vercel
+- nflverse weekly stats: `.../releases/download/stats_player/stats_player_week_{season}.csv` (keyed by gsis `player_id`)
+- ffopportunity: `.../ffverse/ffopportunity/releases/download/latest-data/ep_weekly_{season}.csv`, 2026 data through week 11
+- snap counts: `.../nflverse-data/releases/download/snap_counts/snap_counts_{season}.csv` (keyed by PFR id)
+- id crosswalk: DynastyProcess `db_playerids.csv` (see below)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Open items: please read
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **FantasyCalc and Sleeper were not reachable from my build sandbox**, so those two clients are written from documentation and tested only with mocked payloads. Run `npm run sync -- fantasycalc --force` once against real credentials and check `sync_runs` and `fc_values`. The parser accepts the documented array shape and a `{players: []}` wrapper, skips rows with no `sleeperId`, and refuses to publish a response with under 50 usable rows.
+2. **`tep` is unverified.** One third-party description of the API says TE-premium is not exposed. The code sends `tep` only when it isn't `none`. If FantasyCalc ignores it, TE-premium leagues would silently get non-TE values. Please check, and also confirm that `te+` = +0.5 and `te++` = +1.0 per reception (my assumption, in `format.ts` and `xfp.ts`).
+3. **`ff_playerids` is not a nflverse release asset** (that URL 404s). I use the DynastyProcess file nflverse's own loader reads. It maps about 6,200 players with both ids.
+4. **Missing xFP is normal for low-usage rows.** ffopportunity has no row for some players with trivial touches. Rollups average over weeks that have data rather than treating them as zero. Real-data coverage: 99% of weekly rows have snap data; xFP is present for 95%+ of rows with real usage.
+5. **Not done here:** the scoring engine that fills `player_scores` (the `cron/scores` route in the Phase 1 tree). It can be built either at the start of Phase 4 or as its own step.
+6. Supabase types are not generated yet (`supabase gen types`), so the DB client is untyped.
+
+## Merging into a fresh `create-next-app` project (tested with Next 16)
+
+```bash
+npm i @supabase/supabase-js papaparse
+npm i -D vitest@^2.1.0 tsx @electric-sql/pglite@^0.3.0 @types/papaparse
+```
+
+Pin `vitest@^2.1.0`: the newest vitest wants `@types/node` 22+, while the Next scaffold ships with 20, which makes a plain `npm i -D vitest` fail with ERESOLVE.
+Do not add `export const dynamic = ...` to the route handlers: the Next 16 scaffold enables `cacheComponents`, which rejects it. These handlers read request headers, so they are dynamic anyway.
+
+## Scoring engine
+
+`player_scores` is rebuilt from data already in Postgres (no external requests):
+
+- Metrics per player: 0.6 x last-6-games + 0.4 x season, with xFP and points rebuilt for the league's PPR / TE premium.
+- Z-scores are taken within the qualified pool at each position, clipped to +-3 and shrunk for small samples (z * g / (g + 4)).
+- Composite = weighted z using `scoring_weights` (newest version), missing metrics renormalised; percentile within position; dynasty formats apply the age curve.
+- Value percentile = FantasyCalc value within the top-N pool (QB 40 / RB 70 / WR 90 / TE 40, scaled by teams / 12).
+- Gap = (P - V) - 8 x OP, where OP = clamp(z(points - xFP), -2, 2). Tags and quadrants follow the Phase 1 thresholds.
+- Players with under 4 games are scored but forced to Hold (`low_sample`); low-usage players can only be Hold or Fade (`low_usage`); no FantasyCalc row means no tag (`no_value`); dynasty with no age is flagged `age_missing`.
+
+Runs automatically after every `fantasycalc` and `nflverse` cron call, or manually: `npm run sync -- scores`.

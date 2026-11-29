@@ -22,14 +22,14 @@ export function isRefreshAllowed(lastFetchedAt: Date | null, now: Date): boolean
 }
 
 export async function loadScoringFormats(db: Db): Promise<ScoringFormatRow[]> {
-  const rows = await selectAll<any>(db, 'scoring_formats', 'id,is_dynasty,num_qbs,num_teams,ppr,tep');
+  const rows = await selectAll<any>(db, 'scoring_formats', 'id,is_dynasty,num_qbs,num_teams,ppr,tep', 'id');
   return rows.map((r) => ({ ...r, ppr: Number(r.ppr) }) as ScoringFormatRow);
 }
 
 export async function loadActiveFormats(db: Db): Promise<ScoringFormatRow[]> {
   const [all, leagues] = await Promise.all([
     loadScoringFormats(db),
-    selectAll<any>(db, 'leagues', 'detected_format,format_override'),
+    selectAll<any>(db, 'leagues', 'detected_format,format_override', 'id'),
   ]);
   return selectActiveFormats(leagues, all);
 }

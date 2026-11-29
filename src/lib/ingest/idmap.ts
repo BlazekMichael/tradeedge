@@ -34,7 +34,7 @@ export async function ingestIdMap(db: Db): Promise<JobResult> {
   const pairs = parseIdPairs(parseCsv(text!));
 
   const existing = new Set(
-    (await selectAll<{ sleeper_id: string }>(db, 'players', 'sleeper_id')).map((p) => p.sleeper_id),
+    (await selectAll<{ sleeper_id: string }>(db, 'players', 'sleeper_id', 'sleeper_id')).map((p) => p.sleeper_id),
   );
   if (existing.size === 0) throw new Error('players table is empty; run the Sleeper players sync first');
   const applicable = pairs.filter((p) => existing.has(p.sleeper_id));

@@ -6,7 +6,7 @@ export const maxDuration = 300;
 
 /**
  * POST /api/admin/sync   (header: x-admin-secret)
- * body: { jobs?: ("sleeper-players"|"nflverse"|"fantasycalc")[] | "all",
+ * body: { jobs?: ("sleeper-players"|"nflverse"|"fantasycalc"|"scores")[] | "all",
  *         force?: boolean, season?: number, format_id?: number }
  * `force` skips the freshness guards for Sleeper players and nflverse stats only.
  * It cannot override the FantasyCalc 3-hour limit.
