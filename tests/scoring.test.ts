@@ -38,6 +38,11 @@ describe('tags and age', () => {
     expect(tagFor(30, 60, 30)).toBe('strong_buy');
     expect(tagFor(30, 45, 15)).toBe('hold'); // gap >= 25 but P < 50: too weak for strong, too big for the buy band
   });
+  it('buy tags need some market value', () => {
+    expect(tagFor(60, 70, 0)).toBe('hold');
+    expect(tagFor(15, 60, 2)).toBe('hold');
+    expect(tagFor(60, 70, 5)).toBe('strong_buy');
+  });
   it('buy band is 12..25 with P >= 40', () => {
     expect(tagFor(15, 45, 30)).toBe('buy');
     expect(tagFor(15, 39, 45)).toBe('hold');
@@ -134,7 +139,7 @@ describe('scoreFormat', () => {
 
   it('good production with a cheap price becomes a buy', () => {
     const w = world();
-    w.fcValues[18].value = 1000; // s18 is the 2nd best producer, priced like the worst
+    w.fcValues[18].value = 1800; // s18 is the 2nd best producer, priced near the bottom (but still in the market)
     const r = run(w).find((x) => x.sleeper_id === 's18')!;
     expect(r.value_gap!).toBeGreaterThan(25);
     expect(r.action_tag).toBe('strong_buy');
@@ -183,6 +188,16 @@ describe('scoreFormat', () => {
     const rows = run(w, dyn);
     expect(rows.find((x) => x.sleeper_id === 's10')!.prod_pct).toBeLessThan(redraft.prod_pct);
     expect(rows.find((x) => x.sleeper_id === 's11')!.flags).toContain('age_missing');
+  });
+
+  it('fringe players with no market value are not strong buys just because they beat other fringe players', () => {
+    // 150 WRs of rising production; only the top 90 (the value pool) have meaningful value.
+    const w = world(150);
+    w.fcValues = w.fcValues.map((v, i) => ({ ...v, value: i >= 60 ? 1000 + (i - 60) * 100 : 0 }));
+    const rows = run(w);
+    const fringe = rows.filter((r) => Number(r.sleeper_id.slice(1)) < 60 && Number(r.sleeper_id.slice(1)) >= 30);
+    expect(fringe.length).toBeGreaterThan(0);
+    for (const r of fringe) expect(r.action_tag).not.toBe('strong_buy');
   });
 
   it('too small a pool emits nothing instead of noise', () => {

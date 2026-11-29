@@ -153,9 +153,15 @@ export function scoreFormat(input: ScoreInput): ScoreRow[] {
       return den > 0 && z(c, 'xfp_pg') != null ? num / den : null;
     };
 
+    // P is ranked against the same number of players V uses (top N), so both percentiles mean
+    // "rank among fantasy-relevant players". Ranking P against every qualified player instead
+    // made fringe starters look elite next to a value pool that excludes them.
+    const poolSize = Math.max(1, Math.round((VALUE_POOL_BASE[pos] * format.num_teams) / 12));
     const poolComposites = pool
       .map(composite)
       .filter((v): v is number => v != null)
+      .sort((a, b) => b - a)
+      .slice(0, poolSize)
       .sort((a, b) => a - b);
 
     for (const c of list) {

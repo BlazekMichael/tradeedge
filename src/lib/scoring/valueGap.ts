@@ -37,10 +37,17 @@ export function dynastyAdjust(pPct: number, position: Position, age: number | nu
   return 0.7 * pPct + 0.3 * clamp(pPct + agePoints(position, age), 0, 100);
 }
 
+/**
+ * Buy tags need at least this much market value. Below it the player is outside FantasyCalc's
+ * relevant pool: nothing to "buy low", and the gap is inflated by the value scale bottoming at 0.
+ */
+export const MIN_BUY_VALUE_PCT = 5;
+
 /** Phase 1 section 3.6, evaluated in this order. The P/V floors stop "cheap because bad" flags. */
 export function tagFor(gap: number, pPct: number, vPct: number): ActionTag {
-  if (gap >= 25 && pPct >= 50) return 'strong_buy';
-  if (gap >= 12 && gap < 25 && pPct >= 40) return 'buy';
+  const tradable = vPct >= MIN_BUY_VALUE_PCT;
+  if (gap >= 25 && pPct >= 50 && tradable) return 'strong_buy';
+  if (gap >= 12 && gap < 25 && pPct >= 40 && tradable) return 'buy';
   if (gap <= -25 && vPct >= 50) return 'strong_sell';
   if (gap > -25 && gap <= -12 && vPct >= 40) return 'sell';
   if (pPct >= 75 && vPct >= 75 && Math.abs(gap) < 12) return 'elite_core';
