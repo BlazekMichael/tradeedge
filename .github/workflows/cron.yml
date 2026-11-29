@@ -1,0 +1,37 @@
+name: TradeEdge scheduled syncs
+
+on:
+  schedule:
+    - cron: '15 */4 * * *'
+    - cron: '30 8 * * *'
+    - cron: '0 9 * * 3'
+  workflow_dispatch:
+    inputs:
+      job:
+        description: 'Which job to run'
+        required: true
+        default: fantasycalc
+        type: choice
+        options: [fantasycalc, sleeper-players, nflverse]
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call the sync route
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SCHEDULE: ${{ github.event.schedule }}
+          MANUAL_JOB: ${{ github.event.inputs.job }}
+        run: |
+          case "$SCHEDULE" in
+            "15 */4 * * *") JOB=fantasycalc ;;
+            "30 8 * * *")   JOB=sleeper-players ;;
+            "0 9 * * 3")    JOB=nflverse ;;
+            *)              JOB="$MANUAL_JOB" ;;
+          esac
+          echo "Running $JOB"
+          curl --fail-with-body -sS -m 290 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$APP_URL/api/cron/$JOB"
