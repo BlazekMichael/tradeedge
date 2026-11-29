@@ -1,0 +1,7 @@
+{
+  "crons": [
+    { "path": "/api/cron/fantasycalc", "schedule": "0 */4 * * *" },
+    { "path": "/api/cron/sleeper-players", "schedule": "30 8 * * *" },
+    { "path": "/api/cron/nflverse", "schedule": "0 9 * * 3" }
+  ]
+}
