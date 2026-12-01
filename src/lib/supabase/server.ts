@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { connection } from 'next/server';
 import type { Db } from './admin';
 
 /**
@@ -11,6 +12,9 @@ export async function userClient(): Promise<Db> {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) throw new Error('NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY must be set');
   const store = await cookies();
+  // Supabase checks session expiry against the clock. Next.js only allows that at request time,
+  // not while prerendering, so opt this client into request-time rendering.
+  await connection();
   return createServerClient(url, key, {
     cookies: {
       getAll: () => store.getAll(),
