@@ -78,3 +78,10 @@ Runs automatically after every `fantasycalc` and `nflverse` cron call, or manual
 - Linking a league stores the league, every roster and pick ownership under the signed-in user (row level security). Rookie picks are generated for the next three drafts in dynasty leagues, with Sleeper's traded picks applied on top.
 - After linking (or changing the format) the app fetches FantasyCalc values for that format and recomputes scores in the background. The 3-hour FantasyCalc rule still applies, so a brand-new format may show "values still loading" until the next window.
 - Needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local` and in Vercel. In Supabase > Authentication > URL Configuration, set the Site URL to the deployed address and add `<site>/auth/callback` (and `http://localhost:3000/auth/callback`) to Redirect URLs.
+
+## Phase 4a: explorer
+
+- `/explore` is public. It reads scores server-side with the service-role client (reference data only: scores, formats, player names) and caches for a few minutes.
+- URL state drives everything: `f` (format id), `view` (buy/sell/core/fade/all), `pos`, `q`, `player`, `league`, `mine`.
+- Signed-in users can pick one of their linked leagues to jump to its format and highlight / filter their own players.
+- Needs `npm install recharts` and migration `0005_scored_formats.sql` (a view listing which formats have scores).

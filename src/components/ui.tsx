@@ -21,19 +21,34 @@ export function Notice({ kind, children }: { kind: 'error' | 'info'; children: R
   return <div className={`rounded-md border px-3 py-2 text-sm ${c}`}>{children}</div>;
 }
 
-export function AppShell({ email, children }: { email: string; children: ReactNode }) {
+export function AppShell({ email, children }: { email?: string | null; children: ReactNode }) {
   return (
     <div className="min-h-screen">
       <header className="border-b border-zinc-200 dark:border-zinc-800">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <Link href="/dashboard" className="font-semibold">
-            TradeEdge
-          </Link>
+          <div className="flex items-center gap-5">
+            <Link href={email ? '/dashboard' : '/'} className="font-semibold">
+              TradeEdge
+            </Link>
+            <nav className="flex gap-4 text-sm text-zinc-600 dark:text-zinc-400">
+              <Link href="/explore" className="hover:underline">Explore</Link>
+              {email && <Link href="/dashboard" className="hover:underline">My leagues</Link>}
+            </nav>
+          </div>
           <div className="flex items-center gap-3 text-sm">
-            <span className="hidden text-zinc-500 sm:inline">{email}</span>
-            <form action={signOut}>
-              <button className={btnGhost}>Sign out</button>
-            </form>
+            {email ? (
+              <>
+                <span className="hidden text-zinc-500 sm:inline">{email}</span>
+                <form action={signOut}>
+                  <button className={btnGhost}>Sign out</button>
+                </form>
+              </>
+            ) : (
+              <>
+                <Link href="/login" className={btnGhost}>Sign in</Link>
+                <Link href="/signup" className={btn}>Sign up</Link>
+              </>
+            )}
           </div>
         </div>
       </header>

@@ -13,6 +13,9 @@ export default function Home() {
         <Link href="/signup" className={btn}>
           Get started
         </Link>
+        <Link href="/explore" className={btnGhost}>
+          Explore players
+        </Link>
         <Link href="/login" className={btnGhost}>
           Sign in
         </Link>
