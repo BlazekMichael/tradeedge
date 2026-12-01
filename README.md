@@ -70,3 +70,11 @@ Do not add `export const dynamic = ...` to the route handlers: the Next 16 scaff
 - Players with under 4 games are scored but forced to Hold (`low_sample`); low-usage players can only be Hold or Fade (`low_usage`); no FantasyCalc row means no tag (`no_value`); dynasty with no age is flagged `age_missing`.
 
 Runs automatically after every `fantasycalc` and `nflverse` cron call, or manually: `npm run sync -- scores`.
+
+## Phase 3: accounts, Sleeper linking, team dashboard
+
+- Pages: `/login`, `/signup`, `/dashboard`, `/leagues/link`, `/leagues/[id]`. All forms are server actions (no client JS).
+- `src/proxy.ts` refreshes the Supabase session cookie and sends signed-out visitors from `/dashboard` and `/leagues/*` to `/login`.
+- Linking a league stores the league, every roster and pick ownership under the signed-in user (row level security). Rookie picks are generated for the next three drafts in dynasty leagues, with Sleeper's traded picks applied on top.
+- After linking (or changing the format) the app fetches FantasyCalc values for that format and recomputes scores in the background. The 3-hour FantasyCalc rule still applies, so a brand-new format may show "values still loading" until the next window.
+- Needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local` and in Vercel. In Supabase > Authentication > URL Configuration, set the Site URL to the deployed address and add `<site>/auth/callback` (and `http://localhost:3000/auth/callback`) to Redirect URLs.
