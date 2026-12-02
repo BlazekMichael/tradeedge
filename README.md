@@ -85,3 +85,15 @@ Runs automatically after every `fantasycalc` and `nflverse` cron call, or manual
 - URL state drives everything: `f` (format id), `view` (buy/sell/core/fade/all), `pos`, `q`, `player`, `league`, `mine`.
 - Signed-in users can pick one of their linked leagues to jump to its format and highlight / filter their own players.
 - Needs `npm install recharts` and migration `0005_scored_formats.sql` (a view listing which formats have scores).
+
+## Phase 4b: trade engine
+
+`/leagues/[id]/trades` suggests swaps between your team and each other team in a linked league. Pure logic lives in `src/lib/trades` (tunable numbers in `config.ts`).
+
+1. **Lineups**: each team's best starting lineup by FantasyCalc value, using the league's own roster slots (flex and Superflex included).
+2. **Profiles**: position needs (well below the league), spare depth (valuable players outside the lineup) and an outlook (contender / middle / rebuilder) from lineup strength, plus standings in redraft. You can override your own outlook.
+3. **Candidates**: you give Sell-tagged players and spare depth (never Elite Core or Buy-tagged players); you get Buy-tagged players, or players at positions you need.
+4. **Filters**: 1-for-1 up to 2-for-2, within 10% on market value (extra pieces discounted 15%), and the other team must not come out worse by their own outlook (contenders weigh lineup now, rebuilders weigh age-adjusted value).
+5. **Ranking**: production-vs-market edge, plus how much your lineup improves, plus partner benefit, minus unfairness. At most 3 ideas per partner and 12 overall.
+
+Not yet modelled: draft picks as trade assets, roster-size limits, keepers/contracts. `league_rosters.team_profile` and `strategy_auto` are not written; profiles are computed on each visit.

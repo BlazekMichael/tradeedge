@@ -119,6 +119,7 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
           </p>
         </div>
         <div className="flex gap-2">
+          <Link href={`/leagues/${id}/trades`} className={btn}>Find trades</Link>
           <form action={refreshLeague}><input type="hidden" name="id" value={id} /><button className={btnGhost}>Refresh from Sleeper</button></form>
           <form action={deleteLeague}><input type="hidden" name="id" value={id} /><button className={btnGhost}>Unlink</button></form>
         </div>
