@@ -29,9 +29,15 @@ function AssetLine({ a }: { a: Asset }) {
       <div>
         <span className="font-medium">{a.name}</span>
         <span className="ml-2 text-xs text-zinc-500">
-          {a.position} · {a.team ?? 'FA'}
-          {a.age != null ? ` · ${Math.round(a.age)}y` : ''}
-          {a.injury ? <span className="ml-1 text-red-600">{a.injury}</span> : null}
+          {a.position === 'PICK' ? (
+            <>Draft pick · est. {a.pick ? `${a.pick.round}.${String(a.pick.slot).padStart(2, '0')}` : ''}</>
+          ) : (
+            <>
+              {a.position} · {a.team ?? 'FA'}
+              {a.age != null ? ` · ${Math.round(a.age)}y` : ''}
+              {a.injury ? <span className="ml-1 text-red-600">{a.injury}</span> : null}
+            </>
+          )}
         </span>
       </div>
       <div className="flex items-center gap-2">
@@ -45,10 +51,10 @@ function AssetLine({ a }: { a: Asset }) {
 function SuggestionCard({ s, leagueId }: { s: Suggestion; leagueId: string }) {
   const rationale = JSON.stringify({ for_you: s.forYou, for_them: s.forThem });
   return (
-    <article className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+    <article className="border-[3px] border-ink bg-white p-4">
       <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h3 className="font-semibold">Trade with {s.partnerName}</h3>
+          <h3>Trade with {s.partnerName}</h3>
           <StrategyBadge s={s.partnerStrategy} />
           <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900 dark:text-amber-100">
             {s.kind === 'value' ? 'Buy low / sell high' : 'Fills a need'}
@@ -78,6 +84,13 @@ function SuggestionCard({ s, leagueId }: { s: Suggestion; leagueId: string }) {
           <ul className="list-disc space-y-1 pl-5 text-zinc-700 dark:text-zinc-300">{s.forThem.map((t) => <li key={t}>{t}</li>)}</ul>
         </div>
       </div>
+      {(s.myDrops.length > 0 || s.theirDrops.length > 0) && (
+        <p className="mt-3 text-sm">
+          <span className="pixel-badge mr-2 bg-amber-100 text-amber-900">Roster spots</span>
+          {s.myDrops.length > 0 && <>You release {s.myDrops.map((a) => a.name).join(', ')}. </>}
+          {s.theirDrops.length > 0 && <>They release {s.theirDrops.map((a) => a.name).join(', ')}.</>}
+        </p>
+      )}
       <form action={saveTrade} className="mt-3">
         <input type="hidden" name="league_id" value={leagueId} />
         <input type="hidden" name="partner_roster_id" value={s.partnerRosterId} />
@@ -108,7 +121,7 @@ function ProfileTable({ profiles }: { profiles: TeamProfile[] }) {
         </thead>
         <tbody>
           {sorted.map((p) => (
-            <tr key={p.rosterId} className={`border-t border-zinc-100 dark:border-zinc-800 ${p.isMine ? 'bg-indigo-50 dark:bg-indigo-950/30' : ''}`}>
+            <tr key={p.rosterId} className={`border-t border-zinc-100 ${p.isMine ? 'bg-indigo-50 dark:bg-indigo-950/30' : ''}`}>
               <td className="py-2 pr-2 tabular-nums">{p.rank}</td>
               <td className="px-2 font-medium">{p.name}{p.isMine ? ' (you)' : ''}</td>
               <td className="px-2"><StrategyBadge s={p.strategy} /></td>
@@ -145,13 +158,14 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
   return (
     <AppShell email={user.email ?? ''}>
       <div className="mb-1 text-sm"><Link href={`/leagues/${id}`} className="text-zinc-500 underline">Back to {loaded.leagueName}</Link></div>
-      <h1 className="text-2xl font-semibold">Trade ideas</h1>
+      <h1>Trade ideas</h1>
       <p className="mt-1 text-sm text-zinc-500">{loaded.formatLabel}</p>
 
       <div className="mt-4 space-y-2">
         {sp.error && <Notice kind="error">{sp.error}</Notice>}
         {!loaded.hasValues && <Notice kind="info">Market values for this format are still loading, so trade ideas are not available yet. Check back in a few minutes.</Notice>}
         {loaded.hasValues && !me && <Notice kind="info">Your team was not found in this league. Refresh the league from its page.</Notice>}
+        {loaded.picksNote && <Notice kind="info">{loaded.picksNote}</Notice>}
         {loaded.input.teams.length < 2 && <Notice kind="info">This league has only one team stored, so there is nobody to trade with.</Notice>}
       </div>
 
@@ -159,7 +173,7 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
         <>
           <section className="mt-6">
             <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">How teams line up</h2>
+              <h2 className="text-ink">How teams line up</h2>
               <form action={setStrategy} className="flex items-end gap-2 text-xs">
                 <input type="hidden" name="league_id" value={id} />
                 <label>Your outlook
@@ -181,11 +195,11 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
           </section>
 
           <section className="mt-8">
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-zinc-500">
+            <h2 className="mb-3 text-ink">
               Suggested trades ({result.suggestions.length})
             </h2>
             {result.suggestions.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-500 dark:border-zinc-700">
+              <div className="border-[3px] border-dashed border-ink bg-white p-8 text-center text-sm text-zinc-500">
                 No trade passes every check right now. A trade needs to be roughly even on market value, move you toward
                 production the market underprices, and also help the other team by their own outlook.
                 Try changing your outlook above, or check back after the next data update.
@@ -198,7 +212,7 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
               </div>
             )}
             <p className="mt-3 text-xs text-zinc-500">
-              Ideas, not guarantees: the other manager decides. Draft picks, roster limits and personal preferences are not considered.
+              Ideas, not guarantees: the other manager decides. Pick values use each team's projected draft slot (weakest lineup picks first), roster limits come from your league's slots, and personal preferences are not considered.
             </p>
           </section>
         </>
@@ -206,10 +220,10 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
 
       {saved && saved.length > 0 && (
         <section className="mt-8">
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-zinc-500">Saved ideas</h2>
+          <h2 className="mb-3 text-ink">Saved ideas</h2>
           <ul className="space-y-2">
             {saved.map((t) => (
-              <li key={t.id} className="flex items-start justify-between gap-3 rounded-lg border border-zinc-200 p-3 text-sm dark:border-zinc-800">
+              <li key={t.id} className="flex items-start justify-between gap-3 border-[3px] border-ink bg-white p-3 text-sm">
                 <div>
                   <div className="font-medium">
                     {(t.give_ids as string[]).map(nm).join(' + ')} <span className="text-zinc-400">for</span> {(t.get_ids as string[]).map(nm).join(' + ')}

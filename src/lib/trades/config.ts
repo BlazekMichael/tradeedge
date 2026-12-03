@@ -16,6 +16,9 @@ export const TRADE_CONFIG = {
   maxGet: 2,
   poolGive: 6,
   poolGet: 8,
+  /** Draft picks are added to the candidate pools on top of the player pools. */
+  pickPoolGive: 3,
+  pickPoolGet: 3,
   perPartner: 3,
   maxPerAsset: 2,
   maxSuggestions: 12,

@@ -31,7 +31,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
 
   return (
     <AppShell email={user.email ?? ''}>
-      <h1 className="mb-4 text-2xl font-semibold">Link a Sleeper league</h1>
+      <h1 className="mb-4">Link a Sleeper league</h1>
       <form className="mb-6 flex max-w-md gap-2" method="get">
         <input className={input} name="username" defaultValue={username} placeholder="Sleeper username" required />
         {season && <input type="hidden" name="season" value={season} />}
@@ -54,7 +54,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
       {leagues.length > 0 && sleeperUser && (
         <ul className="space-y-2">
           {leagues.map((l) => (
-            <li key={l.league_id} className="flex items-center justify-between rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+            <li key={l.league_id} className="flex items-center justify-between border-[3px] border-ink bg-white p-3">
               <div>
                 <div className="font-medium">{l.name}</div>
                 <div className="text-xs text-zinc-500">

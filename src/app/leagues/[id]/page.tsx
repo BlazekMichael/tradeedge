@@ -25,7 +25,7 @@ function PlayerRows({ rows, dynasty }: { rows: RosterPlayer[]; dynasty: boolean 
         const s = p.score;
         const gap = s?.value_gap;
         return (
-          <tr key={p.sleeper_id} className="border-t border-zinc-100 dark:border-zinc-800">
+          <tr key={p.sleeper_id} className="border-t border-zinc-100">
             <td className="py-2 pr-2">
               <div className="font-medium">{p.name}</div>
               <div className="text-xs text-zinc-500">
@@ -66,7 +66,7 @@ function Select(props: { name: string; current: string | undefined; options: Arr
 function FormatForm({ id, override }: { id: string; override: Partial<LeagueFormat> | null }) {
   const o = override ?? {};
   return (
-    <details className="mt-6 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+    <details className="mt-6 border-[3px] border-ink bg-white p-4">
       <summary className="cursor-pointer text-sm font-medium">League format settings</summary>
       <p className="mt-2 text-xs text-zinc-500">
         TradeEdge reads these from Sleeper. Override anything it got wrong, for example TE premium.
@@ -111,7 +111,7 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
       <div className="mb-1 text-sm"><Link href="/dashboard" className="text-zinc-500 underline">All leagues</Link></div>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">{view.league.name}</h1>
+          <h1>{view.league.name}</h1>
           <p className="text-sm text-zinc-500">
             {view.teamName ? `${view.teamName}${view.record ? ` (${view.record})` : ''} · ` : ''}
             {f.is_dynasty ? 'Dynasty' : 'Redraft'} · {f.num_qbs === 2 ? 'Superflex' : '1QB'} · {f.num_teams} teams ·{' '}
@@ -138,7 +138,7 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
 
       {groups.map((g) => (
         <section key={g.slot} className="mb-6">
-          <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-zinc-500">{SLOT_TITLE[g.slot]}</h2>
+          <h2 className="mb-1 text-ink">{SLOT_TITLE[g.slot]}</h2>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-xs text-zinc-500">
@@ -161,10 +161,10 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
 
       {view.picks.length > 0 && (
         <section className="mb-6">
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-zinc-500">Draft picks</h2>
+          <h2 className="mb-2 text-ink">Draft picks</h2>
           <div className="flex flex-wrap gap-2 text-sm">
             {view.picks.map((p) => (
-              <span key={`${p.season}-${p.round}-${p.original_roster_id}`} className="rounded border border-zinc-200 px-2 py-1 dark:border-zinc-800">
+              <span key={`${p.season}-${p.round}-${p.original_roster_id}`} className="rounded border border-zinc-200 px-2 py-1">
                 {p.season} R{p.round}{p.own ? '' : ` (from team ${p.original_roster_id})`}
               </span>
             ))}

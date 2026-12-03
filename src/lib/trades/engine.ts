@@ -3,7 +3,7 @@ import type { Position } from '../types';
 import { TRADE_CONFIG as C } from './config';
 import { bestLineup, lineupValue } from './lineup';
 import { buildProfiles, futureValueOf } from './profile';
-import type { Asset, LeagueInput, Strategy, Suggestion, TeamProfile } from './types';
+import { isPlayer, type Asset, type LeagueInput, type Strategy, type Suggestion, type TeamInput, type TeamProfile } from './types';
 
 const SELL = ['sell', 'strong_sell'];
 const BUY = ['buy', 'strong_buy'];
@@ -24,6 +24,40 @@ function vwGap(assets: Asset[]): number {
   const tot = assets.reduce((s, a) => s + a.value, 0);
   if (tot <= 0) return 0;
   return assets.reduce((s, a) => s + (a.gap ?? 0) * a.value, 0) / tot;
+}
+
+/**
+ * A team's roster after a trade, including the players it must release if the trade pushes it
+ * past the active roster limit. The cheapest bench players go first; lineup players and the
+ * players just received never do. Returns null when there is nobody it could release.
+ */
+export function applyRoster(
+  team: TeamInput,
+  out: Asset[],
+  incoming: Asset[],
+  cap: number | null | undefined,
+  slots: string[],
+): { after: Asset[]; drops: Asset[] } | null {
+  const outIds = new Set(out.map((a) => a.id));
+  const after = [...team.assets.filter((a) => !outIds.has(a.id)), ...incoming];
+  if (cap == null || team.activeCount == null) return { after, drops: [] };
+
+  const freed = out.filter((a) => isPlayer(a) && (a.rosterSlot ?? 'active') === 'active').length;
+  const added = incoming.filter(isPlayer).length;
+  const count = team.activeCount - freed + added;
+  // A team already over the limit (offseason) is only held to not getting any bigger.
+  const over = count - Math.max(cap, team.activeCount);
+  if (over <= 0) return { after, drops: [] };
+
+  const inIds = new Set(incoming.map((a) => a.id));
+  const lineup = new Set(bestLineup(after, slots).map((a) => a.id));
+  const droppable = after
+    .filter((a) => isPlayer(a) && (a.rosterSlot ?? 'active') === 'active' && !lineup.has(a.id) && !inIds.has(a.id))
+    .sort((a, b) => a.value - b.value || a.id.localeCompare(b.id));
+  if (droppable.length < over) return null;
+  const drops = droppable.slice(0, over);
+  const dropIds = new Set(drops.map((a) => a.id));
+  return { after: after.filter((a) => !dropIds.has(a.id)), drops };
 }
 
 /** How much better (percent) a team is after a trade, by what its strategy cares about. */
@@ -51,17 +85,30 @@ function explainFor(
   me: TeamProfile,
   myNewStarters: Asset[],
   myLineupPct: number,
+  myDrops: Asset[],
 ): string[] {
   const out: string[] = [];
   for (const a of s.give) {
-    if (a.tag && SELL.includes(a.tag) && a.value_pct != null && a.prod_pct != null) {
+    if (!isPlayer(a)) {
+      out.push(
+        me.strategy === 'contender'
+          ? `${a.name} is future draft capital. As a contender you gain more from lineup help than from a pick.`
+          : `${a.name} is future draft capital and does not help your lineup this season.`,
+      );
+    } else if (a.tag && SELL.includes(a.tag) && a.value_pct != null && a.prod_pct != null) {
       out.push(`Sell high on ${a.name}: the market values him at the ${ordinal(a.value_pct)} percentile but his production is only at the ${ordinal(a.prod_pct)} (gap ${sign(a.gap ?? 0)}).`);
     } else {
       out.push(`${a.name} is spare ${a.position} depth outside your best lineup, so giving him up costs you little.`);
     }
   }
   for (const a of s.get) {
-    if (a.tag && BUY.includes(a.tag) && a.value_pct != null && a.prod_pct != null) {
+    if (!isPlayer(a)) {
+      out.push(
+        me.strategy === 'rebuilder'
+          ? `${a.name} is the kind of asset a rebuild runs on, and you can also use it as a chip in a later deal.`
+          : `${a.name} adds future value you can spend on a rookie or in a later trade.`,
+      );
+    } else if (a.tag && BUY.includes(a.tag) && a.value_pct != null && a.prod_pct != null) {
       out.push(`Buy low on ${a.name}: production at the ${ordinal(a.prod_pct)} percentile against a market value at the ${ordinal(a.value_pct)} (gap ${sign(a.gap ?? 0)}).`);
     } else if (me.needs.includes(a.position)) {
       out.push(`${a.name} addresses your weakness at ${a.position}.`);
@@ -77,6 +124,9 @@ function explainFor(
       ? 'Market values are essentially equal.'
       : `By market value you receive ${Math.abs(s.deltaPct).toFixed(0)}% ${s.deltaPct > 0 ? 'more' : 'less'} (after a small discount for multi-player packages).`,
   );
+  if (myDrops.length) {
+    out.push(`Roster limit: you would need to release ${names(myDrops)}${myDrops.every((a) => a.value === 0) ? ' (no market value)' : ''}.`);
+  }
   for (const a of s.get) {
     if (a.injury) out.push(`Check status: ${a.name} is listed ${a.injury}.`);
     if (a.flags.includes('low_sample')) out.push(`${a.name} has a small sample of games, so his numbers are less certain.`);
@@ -90,6 +140,7 @@ function explainThem(
   theirNewStarters: Asset[],
   theirPct: number,
   dynasty: boolean,
+  theirDrops: Asset[],
 ): string[] {
   const out: string[] = [];
   const how =
@@ -102,11 +153,28 @@ function explainThem(
   if (theirNewStarters.length) {
     out.push(`${names(theirNewStarters)} would start for them at ${[...new Set(theirNewStarters.map((a) => a.position))].join('/')}.`);
   }
-  const needMatch = s.give.filter((a) => partner.needs.includes(a.position));
+  const needMatch = s.give.filter((a) => isPlayer(a) && partner.needs.includes(a.position));
   if (needMatch.length) out.push(`It fills their need at ${[...new Set(needMatch.map((a) => a.position))].join('/')}.`);
   const lineup = new Set(partner.lineupIds);
-  const bench = s.get.filter((a) => !lineup.has(a.id));
+  const bench = s.get.filter((a) => isPlayer(a) && !lineup.has(a.id));
   if (bench.length) out.push(`${names(bench)} ${bench.length > 1 ? 'are' : 'is'} not in their best lineup.`);
+  const theirPicksIn = s.give.filter((a) => !isPlayer(a));
+  const theirPicksOut = s.get.filter((a) => !isPlayer(a));
+  if (theirPicksIn.length) {
+    out.push(
+      partner.strategy === 'rebuilder'
+        ? `${names(theirPicksIn)} suits a rebuilder: it is future value rather than a lineup piece.`
+        : `${names(theirPicksIn)} adds draft capital to their side.`,
+    );
+  }
+  if (theirPicksOut.length) {
+    out.push(
+      partner.strategy === 'contender'
+        ? `A contender can spend ${names(theirPicksOut)} to get stronger now.`
+        : `They give up ${names(theirPicksOut)}, so they would be paying in future value.`,
+    );
+  }
+  if (theirDrops.length) out.push(`They would need to release ${names(theirDrops)} to stay within the roster limit.`);
   return out;
 }
 
@@ -129,9 +197,16 @@ export function suggestTrades(input: LeagueInput): TradeResult {
   const giveCands = (() => {
     const eligible = meTeam.assets.filter((a) => a.value >= minTradeValue && a.tag !== 'elite_core' && !(a.tag && BUY.includes(a.tag)));
     const sells = eligible.filter((a) => a.tag && SELL.includes(a.tag));
-    const depth = eligible.filter((a) => !myLineup.has(a.id) && me.surplus.includes(a.position) && !sells.includes(a));
+    const depth = eligible.filter((a) => isPlayer(a) && !myLineup.has(a.id) && me.surplus.includes(a.position) && !sells.includes(a));
     const rank = (a: Asset) => (a.tag && SELL.includes(a.tag) ? 1 : 0);
-    return [...sells, ...depth].sort((a, b) => rank(b) - rank(a) || b.value - a.value || a.id.localeCompare(b.id)).slice(0, C.poolGive);
+    const players = [...sells, ...depth]
+      .sort((a, b) => rank(b) - rank(a) || b.value - a.value || a.id.localeCompare(b.id))
+      .slice(0, C.poolGive);
+    const picks = eligible
+      .filter((a) => !isPlayer(a))
+      .sort((a, b) => b.value - a.value || a.id.localeCompare(b.id))
+      .slice(0, C.pickPoolGive);
+    return [...players, ...picks];
   })();
   if (giveCands.length === 0) return { profiles, suggestions: [] };
 
@@ -140,17 +215,23 @@ export function suggestTrades(input: LeagueInput): TradeResult {
     const team = input.teams.find((t) => t.rosterId === partner.rosterId)!;
     const theirBefore = { lineup: partner.lineupValue, future: partner.futureValue };
 
-    const getCands = team.assets
+    const playerGets = team.assets
       .filter(
         (a) =>
+          isPlayer(a) &&
           a.value >= minTradeValue &&
           a.tag !== 'elite_core' &&
           a.tag !== 'fade' &&
           !(a.tag && SELL.includes(a.tag)) &&
-          ((a.tag && BUY.includes(a.tag)) || me.needs.includes(a.position)),
+          ((a.tag && BUY.includes(a.tag)) || me.needs.includes(a.position as never)),
       )
       .sort((a, b) => (b.gap ?? -999) - (a.gap ?? -999) || b.value - a.value || a.id.localeCompare(b.id))
       .slice(0, C.poolGet);
+    const pickGets = team.assets
+      .filter((a) => !isPlayer(a) && a.value >= minTradeValue)
+      .sort((a, b) => b.value - a.value || a.id.localeCompare(b.id))
+      .slice(0, C.pickPoolGet);
+    const getCands = [...playerGets, ...pickGets];
     if (getCands.length === 0) continue;
 
     for (let ng = 1; ng <= C.maxGive; ng++) {
@@ -161,11 +242,16 @@ export function suggestTrades(input: LeagueInput): TradeResult {
             const rv = sumSorted(get.map((a) => a.value));
             const delta = (rv - gv) / Math.max(rv, gv, 1);
             if (Math.abs(delta) > C.fairTolerance) continue;
+            // Picks for picks changes nothing about either lineup; skip it.
+            if (!give.some(isPlayer) && !get.some(isPlayer)) continue;
 
             const giveIds = new Set(give.map((a) => a.id));
             const getIds = new Set(get.map((a) => a.id));
-            const myAfter = [...meTeam.assets.filter((a) => !giveIds.has(a.id)), ...get];
-            const theirAfter = [...team.assets.filter((a) => !getIds.has(a.id)), ...give];
+            const myRoster = applyRoster(meTeam, give, get, input.rosterCap, slots);
+            const theirRoster = applyRoster(team, get, give, input.rosterCap, slots);
+            if (!myRoster || !theirRoster) continue;
+            const myAfter = myRoster.after;
+            const theirAfter = theirRoster.after;
 
             const mine = utilityPct(myBefore, myAfter, slots, dynasty, me.strategy);
             const theirs = utilityPct(theirBefore, theirAfter, slots, dynasty, partner.strategy);
@@ -196,8 +282,10 @@ export function suggestTrades(input: LeagueInput): TradeResult {
               partnerUtilityPct: Math.round(theirs.pct * 10) / 10,
               score: Math.round(score * 10) / 10,
               kind,
-              forYou: explainFor(base, me, myNew, myLineupPct),
-              forThem: explainThem(base, partner, theirNew, theirs.pct, dynasty),
+              myDrops: myRoster.drops,
+              theirDrops: theirRoster.drops,
+              forYou: explainFor(base, me, myNew, myLineupPct, myRoster.drops),
+              forThem: explainThem(base, partner, theirNew, theirs.pct, dynasty, theirRoster.drops),
             });
           }
         }

@@ -11,8 +11,9 @@ export function ageFactor(position: Position, age: number | null, dynasty: boole
   return clamp(1 + agePoints(position, age) / 50, 0.6, 1.2);
 }
 
+/** Picks count at face value: they have no age curve. */
 export const futureValueOf = (assets: Asset[], dynasty: boolean): number =>
-  assets.reduce((s, a) => s + a.value * ageFactor(a.position, a.age, dynasty), 0);
+  assets.reduce((s, a) => s + (a.position === 'PICK' ? a.value : a.value * ageFactor(a.position, a.age, dynasty)), 0);
 
 function quantile(sortedAsc: number[], q: number): number {
   if (sortedAsc.length === 0) return 0;

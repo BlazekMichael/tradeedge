@@ -1,0 +1,20 @@
+name: Data health check
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call /api/health
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+        run: |
+          if [ -z "$APP_URL" ]; then echo "Add a repository secret named APP_URL (for example https://your-app.vercel.app)"; exit 1; fi
+          code=$(curl -sS -o health.json -w '%{http_code}' "${APP_URL%/}/api/health")
+          cat health.json
+          echo
+          if [ "$code" != "200" ]; then echo "Health check returned HTTP $code"; exit 1; fi

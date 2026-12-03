@@ -21,14 +21,14 @@ async function Content({ searchParams }: { searchParams: SP }) {
   return (
     <AppShell email={user.email ?? ''}>
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Your leagues</h1>
+        <h1>Your leagues</h1>
         <Link href="/leagues/link" className={btn}>
           Link a Sleeper league
         </Link>
       </div>
       {(sp.error || error) && <Notice kind="error">{sp.error ?? error?.message}</Notice>}
       {!leagues || leagues.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-zinc-300 p-10 text-center text-sm text-zinc-500 dark:border-zinc-700">
+        <div className="border-[3px] border-dashed border-ink bg-white p-10 text-center text-sm text-zinc-500">
           No leagues yet. Link your Sleeper account to get started.
         </div>
       ) : (
@@ -39,7 +39,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
               <li key={l.id}>
                 <Link
                   href={`/leagues/${l.id}`}
-                  className="block rounded-lg border border-zinc-200 p-4 hover:border-emerald-500 dark:border-zinc-800"
+                  className="block border-[3px] border-ink bg-white p-4 hover:border-emerald-500"
                 >
                   <div className="font-medium">{l.name}</div>
                   <div className="mt-1 text-sm text-zinc-500">{describe(f)}</div>

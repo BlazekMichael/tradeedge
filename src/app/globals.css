@@ -1,26 +1,245 @@
 @import "tailwindcss";
 
+/* Retro mode is the only mode: "dark:" classes only apply under an explicit .dark ancestor (never set). */
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --font-sans: 'VT323', ui-monospace, 'Courier New', monospace;
+  --font-pixel: 'Press Start 2P', ui-monospace, 'Courier New', monospace;
+
+  /* VT323 runs small, so the small text sizes are nudged up. */
+  --text-xs: 0.95rem;
+  --text-sm: 1.1rem;
+
+  /* Square everything. */
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+
+  /* Neutrals become warm paper and navy ink. */
+  --color-zinc-50: #fff8ea;
+  --color-zinc-100: #f0e1c0;
+  --color-zinc-200: #1d2b53;
+  --color-zinc-300: #1d2b53;
+  --color-zinc-400: #7a6f8f;
+  --color-zinc-500: #5a5068;
+  --color-zinc-600: #473f58;
+  --color-zinc-700: #342e47;
+  --color-zinc-800: #1d2b53;
+  --color-zinc-900: #14121f;
+  --color-zinc-950: #0d0b15;
+
+  /* Signal colors, tuned for white text on the 600 shades. */
+  --color-emerald-50: #e3f9e0;
+  --color-emerald-100: #c4f0bf;
+  --color-emerald-500: #1fa64a;
+  --color-emerald-600: #0b8a3c;
+  --color-emerald-700: #06692d;
+  --color-emerald-900: #0a3d1c;
+  --color-red-50: #ffe3ea;
+  --color-red-300: #ff6b8f;
+  --color-red-600: #d6003f;
+  --color-red-800: #7e0025;
+  --color-amber-50: #fff3cc;
+  --color-amber-100: #ffe08a;
+  --color-amber-900: #5c3a00;
+  --color-indigo-600: #4a3fc8;
+  --color-sky-50: #def3ff;
+  --color-sky-100: #b8e4ff;
+  --color-sky-300: #29adff;
+  --color-sky-900: #0b2f55;
+
+  --color-ink: #14121f;
+  --color-navy: #1d2b53;
+  --color-paper: #fff1e8;
+  --color-gold: #ffec27;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --ink: #14121f;
+  --navy: #1d2b53;
+  --paper: #fff1e8;
+  --gold: #ffec27;
+  --green: #0b8a3c;
+  --header-h: 56px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  font-size: 20px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.15;
+  /* shown until (or without) the canvas */
+  background: repeating-linear-gradient(90deg, #4aa84a 0 96px, #3d9640 96px 192px);
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+/* The animated field sits behind everything. */
+.field-canvas {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  pointer-events: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Unlayered rules win over Tailwind utilities, which keeps every old rounded class square. */
+.rounded,
+.rounded-md,
+.rounded-lg,
+.rounded-full {
+  border-radius: 0;
+}
+.border {
+  border-width: 3px;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+h1 { font-size: 1.05rem; }
+h2 { font-size: 0.7rem; }
+h3 { font-size: 0.75rem; }
+h4 { font-size: 0.55rem; }
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+a { text-underline-offset: 3px; }
+::selection { background: var(--gold); color: var(--ink); }
+:focus-visible { outline: 3px dashed var(--navy); outline-offset: 2px; }
+
+/* Panels, buttons, inputs ------------------------------------------------ */
+.pixel-card {
+  background: var(--paper);
+  border: 4px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.scoreboard {
+  height: var(--header-h);
+  background: var(--navy);
+  color: var(--paper);
+  border-bottom: 4px solid var(--ink);
+  box-shadow: 0 4px 0 rgba(20, 18, 31, 0.45);
+}
+.scoreboard a { color: inherit; text-decoration: none; }
+.scoreboard a.pixel-btn { color: #fff; }
+.scoreboard a.pixel-btn-ghost { color: var(--ink); }
+
+.kickoff-spacer { height: 30vh; min-height: 120px; }
+
+.pixel-btn,
+.pixel-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-pixel);
+  font-size: 0.5rem;
+  line-height: 1.4;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 0.55rem 0.7rem;
+  border: 3px solid var(--ink);
+  cursor: pointer;
+  user-select: none;
+  box-shadow:
+    inset -3px -3px 0 rgba(20, 18, 31, 0.28),
+    inset 3px 3px 0 rgba(255, 255, 255, 0.35),
+    0 4px 0 var(--ink);
+  transition: none;
+}
+.pixel-btn { background: var(--green); color: #fff; }
+.pixel-btn-ghost { background: var(--paper); color: var(--ink); }
+.pixel-btn:hover,
+.pixel-btn-ghost:hover { filter: brightness(1.12); }
+.pixel-btn:active,
+.pixel-btn-ghost:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset -3px -3px 0 rgba(20, 18, 31, 0.28),
+    inset 3px 3px 0 rgba(255, 255, 255, 0.35),
+    0 1px 0 var(--ink);
+}
+.pixel-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.pixel-input {
+  width: 100%;
+  background: #fff;
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  padding: 0.3rem 0.5rem;
+  font-size: 1rem;
+  box-shadow: inset 3px 3px 0 rgba(20, 18, 31, 0.14);
+}
+
+.pixel-pill {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border: 3px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 0.85rem;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.pixel-pill:hover { background: var(--gold); }
+.pixel-pill[data-active="true"] { background: var(--green); color: #fff; }
+
+.pixel-badge {
+  display: inline-block;
+  font-family: var(--font-pixel);
+  font-size: 0.42rem;
+  line-height: 1.5;
+  text-transform: uppercase;
+  padding: 0.2rem 0.4rem;
+  border: 2px solid var(--ink);
+  white-space: nowrap;
+}
+
+/* Tables read like a stat sheet. */
+table { border-collapse: separate; border-spacing: 0; }
+thead th {
+  font-family: var(--font-pixel);
+  font-size: 0.42rem;
+  text-transform: uppercase;
+  line-height: 1.6;
+  padding-bottom: 0.35rem;
+  border-bottom: 3px solid var(--ink);
+}
+summary { font-family: var(--font-pixel); font-size: 0.55rem; text-transform: uppercase; }
+
+/* Small touches ----------------------------------------------------------- */
+.blink { animation: blink 1s steps(2, start) infinite; }
+@keyframes blink { to { visibility: hidden; } }
+
+::-webkit-scrollbar { width: 14px; height: 14px; }
+::-webkit-scrollbar-track { background: #f0e1c0; border-left: 3px solid var(--ink); }
+::-webkit-scrollbar-thumb { background: var(--navy); border: 3px solid var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .blink { animation: none; }
 }

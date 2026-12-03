@@ -92,7 +92,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
 
   return (
     <AppShell email={email}>
-      <h1 className="text-2xl font-semibold">Buy low / sell high explorer</h1>
+      <h1>Buy low / sell high explorer</h1>
       <p className="mt-1 text-sm text-zinc-500">
         Production percentile against market value percentile, adjusted for players scoring above or below what their usage predicts.
       </p>
@@ -100,7 +100,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
       <div className="mt-4 flex flex-wrap gap-2">
         {formats.map((x) => (
           <Link key={x.id} href={qs({ f: String(x.id), player: null })}
-            className={`rounded-full border px-3 py-1 text-xs ${x.id === chosen.id ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-zinc-300 dark:border-zinc-700'}`}>
+            className="pixel-pill" data-active={x.id === chosen.id}>
             {formatLabel(x.format)}
           </Link>
         ))}
@@ -111,7 +111,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
           <span className="text-zinc-500">My league:</span>
           {leagues.map((l) => (
             <Link key={l.id} href={qs({ league: l.id, f: null, mine: '1', player: null })}
-              className={`rounded-full border px-3 py-1 ${league?.id === l.id ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-zinc-300 dark:border-zinc-700'}`}>
+              className="pixel-pill" data-active={league?.id === l.id}>
               {l.name}
             </Link>
           ))}
@@ -137,14 +137,14 @@ async function Content({ searchParams }: { searchParams: SP }) {
       <div className="mt-5 flex flex-wrap items-center gap-2">
         {VIEWS.map((v) => (
           <Link key={v.id} href={qs({ view: v.id, player: null })}
-            className={`rounded-md px-3 py-1.5 text-sm ${query.view === v.id ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'border border-zinc-300 dark:border-zinc-700'}`}>
+            className={`rounded-md px-3 py-1.5 text-sm ${query.view === v.id ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'border border-zinc-300'}`}>
             {v.label} <span className="opacity-60">{viewCount[v.id]}</span>
           </Link>
         ))}
         <span className="mx-1 text-zinc-300">|</span>
         {[null, ...POSITIONS].map((p) => (
           <Link key={p ?? 'all'} href={qs({ pos: p, player: null })}
-            className={`rounded-md px-2.5 py-1.5 text-sm ${query.pos === p ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'border border-zinc-300 dark:border-zinc-700'}`}>
+            className={`rounded-md px-2.5 py-1.5 text-sm ${query.pos === p ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'border border-zinc-300'}`}>
             {p ?? 'All'}
           </Link>
         ))}
@@ -154,7 +154,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
           {query.pos && <input type="hidden" name="pos" value={query.pos} />}
           {league && <input type="hidden" name="league" value={league.id} />}
           {query.mine && <input type="hidden" name="mine" value="1" />}
-          <input name="q" defaultValue={query.q} placeholder="Search player" className="w-40 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900" />
+          <input name="q" defaultValue={query.q} placeholder="Search player" className="w-40 pixel-input dark:bg-zinc-900" />
           <button className={btn}>Search</button>
         </form>
       </div>
@@ -164,10 +164,10 @@ async function Content({ searchParams }: { searchParams: SP }) {
       </div>
 
       {selected && (
-        <section className="mt-4 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+        <section className="mt-4 border-[3px] border-ink bg-white p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold">
+              <h2>
                 {selected.name} {mineIds.has(selected.sleeper_id) && <span className="ml-1 rounded bg-indigo-600 px-1.5 py-0.5 align-middle text-xs font-medium text-white">Yours</span>}
               </h2>
               <p className="text-sm text-zinc-500">
@@ -207,7 +207,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
           </thead>
           <tbody>
             {table.slice(0, MAX_ROWS).map((r) => (
-              <tr key={r.sleeper_id} className={`border-t border-zinc-100 dark:border-zinc-800 ${r.sleeper_id === selected?.sleeper_id ? 'bg-amber-50 dark:bg-amber-950/30' : ''}`}>
+              <tr key={r.sleeper_id} className={`border-t border-zinc-100 ${r.sleeper_id === selected?.sleeper_id ? 'bg-amber-50 dark:bg-amber-950/30' : ''}`}>
                 <td className="py-2 pr-2">
                   <Link href={qs({ player: r.sleeper_id })} className="font-medium hover:underline">{r.name}</Link>
                   {mineIds.has(r.sleeper_id) && <span className="ml-1 rounded bg-indigo-600 px-1 py-0.5 text-[10px] font-medium text-white">YOURS</span>}

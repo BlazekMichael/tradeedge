@@ -2,10 +2,24 @@ import type { Position } from '../types';
 
 export type Strategy = 'contender' | 'fringe' | 'rebuilder';
 
+/** A trade chip is a skill-position player or a rookie draft pick. */
+export type AssetPosition = Position | 'PICK';
+
+export interface PickInfo {
+  season: number;
+  round: number;
+  /** Projected draft slot of the original owner's pick (1 = first overall in the round). */
+  slot: number;
+  originalRosterId: number;
+}
+
 export interface Asset {
   id: string;
   name: string;
-  position: Position;
+  position: AssetPosition;
+  /** Players only: which roster spot the player occupies. Picks have none. */
+  rosterSlot?: 'active' | 'ir' | 'taxi';
+  pick?: PickInfo;
   team: string | null;
   age: number | null;
   injury: string | null;
@@ -19,6 +33,9 @@ export interface Asset {
   flags: string[];
 }
 
+export type PlayerAsset = Asset & { position: Position };
+export const isPlayer = (a: Asset): a is PlayerAsset => a.position !== 'PICK';
+
 export interface TeamInput {
   rosterId: number;
   name: string;
@@ -27,6 +44,8 @@ export interface TeamInput {
   losses: number | null;
   ties: number | null;
   isMine: boolean;
+  /** Players on the active roster (not IR or taxi), including positions this app does not model. Null if unknown. */
+  activeCount?: number | null;
 }
 
 export interface LeagueInput {
@@ -36,6 +55,8 @@ export interface LeagueInput {
   teams: TeamInput[];
   /** User's manual strategy for their own team, if set. */
   strategyOverride: Strategy | null;
+  /** Active roster limit (starters + bench). Null or missing means do not check. */
+  rosterCap?: number | null;
 }
 
 export interface TeamProfile {
@@ -72,6 +93,9 @@ export interface Suggestion {
   partnerUtilityPct: number;
   score: number;
   kind: 'value' | 'need';
+  /** Players each side would have to release to stay within the roster limit. */
+  myDrops: Asset[];
+  theirDrops: Asset[];
   forYou: string[];
   forThem: string[];
 }

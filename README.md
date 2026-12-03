@@ -96,4 +96,23 @@ Runs automatically after every `fantasycalc` and `nflverse` cron call, or manual
 4. **Filters**: 1-for-1 up to 2-for-2, within 10% on market value (extra pieces discounted 15%), and the other team must not come out worse by their own outlook (contenders weigh lineup now, rebuilders weigh age-adjusted value).
 5. **Ranking**: production-vs-market edge, plus how much your lineup improves, plus partner benefit, minus unfairness. At most 3 ideas per partner and 12 overall.
 
-Not yet modelled: draft picks as trade assets, roster-size limits, keepers/contracts. `league_rosters.team_profile` and `strategy_auto` are not written; profiles are computed on each visit.
+Not modelled: keepers/contracts. `league_rosters.team_profile` and `strategy_auto` are not written; profiles are computed on each visit.
+
+## Retro theme
+
+The whole app wears a retro football look. The background (`src/components/FieldBackground.tsx` plus `src/components/field/`) is a low-resolution canvas of a field, crowd and two players throwing a ball back and forth, scaled up with `image-rendering: pixelated`. It runs at 30 fps, pauses to a still frame for visitors who prefer reduced motion, and sits behind everything (`pointer-events: none`).
+
+- Fonts are self-hosted with `@fontsource/press-start-2p` (headings, buttons, badges) and `@fontsource/vt323` (body text). Run `npm install @fontsource/press-start-2p @fontsource/vt323`.
+- All styling lives in `src/app/globals.css`: palette remaps, square corners, and the `.pixel-card`, `.pixel-btn`, `.pixel-btn-ghost`, `.pixel-input`, `.pixel-pill` and `.pixel-badge` classes. Shared pieces are in `src/components/ui.tsx`.
+- Play timing is a pure function in `src/components/field/timeline.ts` (tested in `tests/field.test.ts`). To change the teams' colours, edit `TEAMS` in `scene.ts`.
+
+## Phase 5a: picks, roster limits, monitoring
+
+- **Draft picks as trade assets** (dynasty only). `src/lib/trades/picks.ts` turns each pick in `league_picks` into a trade chip valued by FantasyCalc. The original owner's projected draft slot comes from lineup strength (weakest lineup picks first), then the value is looked up by exact slot ("2026 Pick 1.05"), by tier ("2027 Mid 1st") or by plain round ("2028 2nd"), whichever FantasyCalc provides. Picks count toward future value, so rebuilders like receiving them and contenders are happier spending them. A trade that only swaps picks for picks is never suggested.
+- **Roster limits**. The cap is the number of non-IR, non-taxi slots in the league's `roster_positions`. If a trade would push a team over, the engine releases that team's cheapest bench players (never lineup players or the ones just received), counts the loss in that team's value, and shows "Roster spots" on the idea. If nobody can be released, the trade is dropped.
+- **Monitoring**. `/status` shows how fresh each data job is. `/api/health` returns the same as JSON: HTTP 200 when healthy or degraded, 503 when something is out of date, with no error text. Windows are in `src/lib/health.ts`. `.github/workflows/health.yml` calls it every 6 hours and fails (GitHub emails you) when the app reports 503; add a repository secret `APP_URL` such as `https://your-app.vercel.app`. A free uptime monitor pointed at `/api/health` also works.
+- No new migration. If picks are missing from ideas, run this in the Supabase SQL editor to see how FantasyCalc names them:
+
+```sql
+select player_name, value from fc_values_latest where is_pick order by player_name limit 40;
+```
