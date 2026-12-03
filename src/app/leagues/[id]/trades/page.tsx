@@ -6,6 +6,8 @@ import { requireUser } from '@/lib/auth/session';
 import { suggestTrades } from '@/lib/trades/engine';
 import { deleteSavedTrade, saveTrade, setStrategy, setTradeStatus } from '@/lib/trades/actions';
 import { findTradesForTarget } from '@/lib/trades/target';
+import ShareCard from '@/components/ShareCard';
+import { toCardData } from '@/components/share/data';
 import { checkSaved, STATUS_LABEL, STATUSES, type SavedStatus } from '@/lib/trades/saved';
 import { loadTradeInput } from '@/lib/trades/load';
 import type { Asset, Strategy, Suggestion, TeamProfile } from '@/lib/trades/types';
@@ -102,6 +104,7 @@ function SuggestionCard({ s, leagueId }: { s: Suggestion; leagueId: string }) {
         <input type="hidden" name="rationale" value={rationale} />
         <button className={btnGhost}>Save this idea</button>
       </form>
+      <ShareCard data={toCardData(s)} />
     </article>
   );
 }
@@ -298,6 +301,23 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
                     </div>
                   </div>
                   {v.reasons.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5">{v.reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
+                  {v.state !== 'invalid' && (() => {
+                    const theirs = teamById.get(t.partner_roster_id);
+                    const give = (t.give_ids as string[]).map((x) => myAssets.get(x)).filter((a): a is Asset => !!a);
+                    const get = (t.get_ids as string[]).map((x) => theirs?.get(x)).filter((a): a is Asset => !!a);
+                    if (give.length === 0 || get.length === 0) return null;
+                    return (
+                      <ShareCard
+                        data={toCardData({
+                          partnerName: teamName.get(t.partner_roster_id) ?? 'another team',
+                          give,
+                          get,
+                          deltaPct: v.nowDeltaPct ?? Number(t.value_delta_pct ?? 0),
+                          kind: 'saved',
+                        })}
+                      />
+                    );
+                  })()}
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     {STATUSES.filter((x) => x !== status).map((x) => (
                       <form key={x} action={setTradeStatus}>

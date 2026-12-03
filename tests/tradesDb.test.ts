@@ -84,6 +84,23 @@ describe('saved trades and strategy (as a signed-in user)', () => {
     });
   });
 
+  it('roster snapshots belong to their owner and cannot be written for someone else', async () => {
+    await as(U1, async () => {
+      await db.query(`insert into roster_snapshots (league_id, user_id, players) values ($1,$2,$3)`, [league1, U1, JSON.stringify({ '1': { t: 'buy', v: 100 } })]);
+      expect((await db.query('select 1 from roster_snapshots')).rows).toHaveLength(1);
+    });
+    await as(U2, async () => {
+      expect((await db.query('select 1 from roster_snapshots')).rows).toHaveLength(0);
+      await expect(db.query(`insert into roster_snapshots (league_id, user_id, players) values ($1,$2,'{}')`, [league1, U2])).rejects.toThrow(); // not their league
+      await expect(db.query(`insert into roster_snapshots (league_id, user_id, players) values ($1,$2,'{}')`, [league1, U1])).rejects.toThrow(); // not their user id
+      await db.query('delete from roster_snapshots'); // RLS hides the row: no effect
+    });
+    await as(U1, async () => {
+      expect((await db.query('select 1 from roster_snapshots')).rows).toHaveLength(1);
+      await db.query('delete from roster_snapshots');
+    });
+  });
+
   it('strategy override accepts the three values and null, and rejects anything else', async () => {
     await as(U1, async () => {
       for (const v of ['contender', 'fringe', 'rebuilder']) {
