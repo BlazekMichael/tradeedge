@@ -62,6 +62,28 @@ describe('saved trades and strategy (as a signed-in user)', () => {
     });
   });
 
+  it('saved trade status defaults to idea, can be moved by the owner only, and rejects unknown values', async () => {
+    let id = '';
+    await as(U1, async () => {
+      const r = await db.query<{ id: string; status: string; snapshot: unknown }>(
+        `insert into saved_trades (user_id, league_id, partner_roster_id, give_ids, get_ids, snapshot)
+         values ($1,$2,3,'{1}','{2}',$3) returning id, status, snapshot`, [U1, league1, JSON.stringify({ values: { '1': 100, '2': 90 } })]);
+      id = r.rows[0].id;
+      expect(r.rows[0].status).toBe('idea');
+      expect((r.rows[0].snapshot as any).values['1']).toBe(100);
+      await db.query(`update saved_trades set status = 'proposed', status_updated_at = now() where id = $1`, [id]);
+      expect((await db.query<any>('select status from saved_trades where id = $1', [id])).rows[0].status).toBe('proposed');
+      await expect(db.query(`update saved_trades set status = 'maybe' where id = $1`, [id])).rejects.toThrow();
+    });
+    await as(U2, async () => {
+      await db.query(`update saved_trades set status = 'accepted' where id = $1`, [id]); // RLS hides the row: no effect
+    });
+    await as(U1, async () => {
+      expect((await db.query<any>('select status from saved_trades where id = $1', [id])).rows[0].status).toBe('proposed');
+      await db.query('delete from saved_trades where id = $1', [id]);
+    });
+  });
+
   it('strategy override accepts the three values and null, and rejects anything else', async () => {
     await as(U1, async () => {
       for (const v of ['contender', 'fringe', 'rebuilder']) {

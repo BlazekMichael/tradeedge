@@ -33,3 +33,25 @@ export const TRADE_CONFIG = {
     rebuilder: [0.2, 1.0],
   } as Record<string, [number, number]>,
 };
+
+/** Settings for the "find a trade for this player" tool and the waiver ranking. */
+export const FINDER_CONFIG = {
+  /** Buying a specific target may cost a bit more lineup/future value than a normal idea. */
+  maxTargetLossPct: -6,
+  givePlayers: 10,
+  givePicks: 4,
+  /** Extra partner assets that may be added to the ask to even a deal out. */
+  throwIns: 3,
+  maxResults: 8,
+  perGiveAsset: 3,
+};
+
+export const WAIVER_CONFIG = {
+  /** Free agents that change the team by less than this (percent) are not worth a roster spot. */
+  minUtilityPct: 0.15,
+  /** Extra credit, in percentage points, for production the market underprices. */
+  strongBuyBonus: 1.0,
+  buyBonus: 0.5,
+  needBonus: 0.3,
+  maxResults: 15,
+};

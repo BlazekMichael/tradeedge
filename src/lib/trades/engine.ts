@@ -8,7 +8,7 @@ import { isPlayer, type Asset, type LeagueInput, type Strategy, type Suggestion,
 const SELL = ['sell', 'strong_sell'];
 const BUY = ['buy', 'strong_buy'];
 
-const sumSorted = (vals: number[]) => {
+export const sumSorted = (vals: number[]) => {
   const v = [...vals].sort((a, b) => b - a);
   return v.reduce((s, x, i) => s + (i === 0 ? x : x * C.depthDiscount), 0);
 };
@@ -20,7 +20,7 @@ function combos<T>(arr: T[], k: number): T[][] {
   return out;
 }
 
-function vwGap(assets: Asset[]): number {
+export function vwGap(assets: Asset[]): number {
   const tot = assets.reduce((s, a) => s + a.value, 0);
   if (tot <= 0) return 0;
   return assets.reduce((s, a) => s + (a.gap ?? 0) * a.value, 0) / tot;
@@ -61,7 +61,7 @@ export function applyRoster(
 }
 
 /** How much better (percent) a team is after a trade, by what its strategy cares about. */
-function utilityPct(
+export function utilityPct(
   before: { lineup: number; future: number },
   after: Asset[],
   slots: string[],
@@ -80,7 +80,7 @@ function utilityPct(
 const names = (xs: Asset[]) => xs.map((a) => a.name).join(' + ');
 const sign = (n: number) => (n >= 0 ? `+${n.toFixed(1)}` : n.toFixed(1));
 
-function explainFor(
+export function explainFor(
   s: { give: Asset[]; get: Asset[]; deltaPct: number },
   me: TeamProfile,
   myNewStarters: Asset[],
@@ -134,7 +134,7 @@ function explainFor(
   return out;
 }
 
-function explainThem(
+export function explainThem(
   s: { give: Asset[]; get: Asset[] },
   partner: TeamProfile,
   theirNewStarters: Asset[],

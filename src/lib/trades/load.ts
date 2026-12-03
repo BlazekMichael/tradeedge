@@ -23,6 +23,8 @@ export interface LoadedLeague {
   myRosterId: number | null;
   /** Everyone's roster ids to display names for saved trades. */
   nameById: Map<string, string>;
+  /** Every player id on any roster in the league (including positions this app does not model). */
+  rosteredIds: Set<string>;
   /** Dynasty only: how many picks were valued, and why picks may be missing from trades. */
   pickCount: number;
   picksNote: string | null;
@@ -176,6 +178,7 @@ export async function loadTradeInput(db: Db, leagueId: string): Promise<LoadedLe
     hasValues: values.size > 0,
     myRosterId: league.my_roster_id,
     nameById,
+    rosteredIds: new Set(allIds),
     pickCount,
     picksNote,
   };

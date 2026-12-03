@@ -92,7 +92,7 @@ export interface Suggestion {
   myUtilityPct: number;
   partnerUtilityPct: number;
   score: number;
-  kind: 'value' | 'need';
+  kind: 'value' | 'need' | 'target';
   /** Players each side would have to release to stay within the roster limit. */
   myDrops: Asset[];
   theirDrops: Asset[];

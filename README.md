@@ -116,3 +116,9 @@ The whole app wears a retro football look. The background (`src/components/Field
 ```sql
 select player_name, value from fc_values_latest where is_pick order by player_name limit 40;
 ```
+
+## Phase 5b: waivers, trade finder, saved-idea tracking
+
+- **Waiver pickups** (`/leagues/[id]/waivers`). Free agents are everyone with a score in the league's format who is not on any roster in the league. `src/lib/trades/waivers.ts` ranks them by what they add to your team by your outlook (lineup now vs future value), with a small credit for production the market underprices and for positions where you are weak. Each pickup is a Starter (enters your best lineup), Stash (production ahead of market value) or Depth. When your roster is full it names the cheapest releasable bench player and counts that loss. Tunables are in `WAIVER_CONFIG`.
+- **Find a trade for a player** (a section on the trade ideas page, `?target=<sleeper id>`). `src/lib/trades/target.ts` packages one or two of your assets (players or picks) against the player you want, optionally with a throw-in from their roster to even the deal. Offers must be roughly fair, must not leave the other team worse off by their own outlook, and may cost you a little more than a normal idea (`FINDER_CONFIG`).
+- **Saved-idea tracking**. Migration `0006_saved_trade_tracking.sql` adds `status` (idea, proposed, accepted, declined), `status_updated_at` and a `snapshot` of market values taken when you save. The saved list shows the status, lets you move it along, and flags open ideas as "No longer possible" (someone moved) or "Market moved" (a value changed by 15% or more, or the gap drifted 5 points). Saving now checks the deal against current rosters first.

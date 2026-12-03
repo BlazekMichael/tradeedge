@@ -2,6 +2,8 @@
 
 import { redirect } from 'next/navigation';
 import { requireUser } from '../auth/session';
+import { loadTradeInput } from './load';
+import { STATUSES, type SavedStatus } from './saved';
 
 const field = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -38,6 +40,22 @@ export async function saveTrade(fd: FormData): Promise<void> {
     const { data: lg } = await supabase.from('leagues').select('id').eq('id', leagueId).maybeSingle();
     if (!lg) throw new Error('League not found');
 
+    // Check the deal against the league as it stands now, and remember today's values for later comparison.
+    const loaded = await loadTradeInput(supabase, leagueId);
+    const mineTeam = loaded?.input.teams.find((t) => t.isMine);
+    const theirTeam = loaded?.input.teams.find((t) => t.rosterId === partner);
+    if (!loaded || !mineTeam || !theirTeam) throw new Error('Could not check this trade against the league');
+    const mineById = new Map(mineTeam.assets.map((a) => [a.id, a]));
+    const theirById = new Map(theirTeam.assets.map((a) => [a.id, a]));
+    const giveIds = give.split(',');
+    const getIds = get.split(',');
+    if (!giveIds.every((x) => mineById.has(x)) || !getIds.every((x) => theirById.has(x))) {
+      throw new Error('This trade no longer matches the rosters. Reload the page and pick it again.');
+    }
+    const values: Record<string, number> = {};
+    for (const x of giveIds) values[x] = mineById.get(x)!.value;
+    for (const x of getIds) values[x] = theirById.get(x)!.value;
+
     let rationale: unknown = null;
     try {
       rationale = JSON.parse(field(fd, 'rationale') || 'null');
@@ -52,6 +70,7 @@ export async function saveTrade(fd: FormData): Promise<void> {
       get_ids: get.split(','),
       value_delta_pct: Number.isFinite(delta) ? Math.max(-999, Math.min(999, delta)) : null,
       rationale,
+      snapshot: { values },
     });
     if (error) throw new Error(error.message);
   } catch (e) {
@@ -66,5 +85,21 @@ export async function deleteSavedTrade(fd: FormData): Promise<void> {
   const id = field(fd, 'id');
   if (!UUID.test(leagueId) || !UUID.test(id)) redirect('/dashboard');
   const { error } = await supabase.from('saved_trades').delete().eq('id', id);
+  redirect(error ? back(leagueId, error.message) : `/leagues/${leagueId}/trades`);
+}
+
+/** Moves a saved idea along: idea, proposed, accepted or declined. */
+export async function setTradeStatus(fd: FormData): Promise<void> {
+  const { supabase } = await requireUser();
+  const leagueId = field(fd, 'league_id');
+  const id = field(fd, 'id');
+  const status = field(fd, 'status') as SavedStatus;
+  if (!UUID.test(leagueId) || !UUID.test(id)) redirect('/dashboard');
+  if (!STATUSES.includes(status)) redirect(back(leagueId, 'Unknown status'));
+  const { error } = await supabase
+    .from('saved_trades')
+    .update({ status, status_updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('league_id', leagueId);
   redirect(error ? back(leagueId, error.message) : `/leagues/${leagueId}/trades`);
 }

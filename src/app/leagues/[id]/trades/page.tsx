@@ -4,12 +4,14 @@ import { Suspense } from 'react';
 import { AppShell, Loading, Notice, TagBadge, btn, btnGhost, input } from '@/components/ui';
 import { requireUser } from '@/lib/auth/session';
 import { suggestTrades } from '@/lib/trades/engine';
-import { deleteSavedTrade, saveTrade, setStrategy } from '@/lib/trades/actions';
+import { deleteSavedTrade, saveTrade, setStrategy, setTradeStatus } from '@/lib/trades/actions';
+import { findTradesForTarget } from '@/lib/trades/target';
+import { checkSaved, STATUS_LABEL, STATUSES, type SavedStatus } from '@/lib/trades/saved';
 import { loadTradeInput } from '@/lib/trades/load';
 import type { Asset, Strategy, Suggestion, TeamProfile } from '@/lib/trades/types';
 
 type Params = Promise<{ id: string }>;
-type SP = Promise<{ error?: string }>;
+type SP = Promise<{ error?: string; target?: string }>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LABEL: Record<Strategy, string> = { contender: 'Contender', fringe: 'Middle of the pack', rebuilder: 'Rebuilder' };
@@ -57,7 +59,7 @@ function SuggestionCard({ s, leagueId }: { s: Suggestion; leagueId: string }) {
           <h3>Trade with {s.partnerName}</h3>
           <StrategyBadge s={s.partnerStrategy} />
           <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900 dark:text-amber-100">
-            {s.kind === 'value' ? 'Buy low / sell high' : 'Fills a need'}
+            {s.kind === 'value' ? 'Buy low / sell high' : s.kind === 'target' ? 'Your target' : 'Fills a need'}
           </span>
         </div>
         <span className="text-xs text-zinc-500" title="Market value you receive compared with what you give, after a discount for multi-player packages">
@@ -147,13 +149,26 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
   const result = ready ? suggestTrades(loaded.input) : null;
   const myProfile = result?.profiles.find((p) => p.isMine) ?? null;
 
+  // "Find a trade for this player": only runs when a target is chosen.
+  const targetId = sp.target && /^[0-9A-Za-z]{1,20}$/.test(sp.target) ? sp.target : null;
+  const found = ready && targetId ? findTradesForTarget(loaded.input, targetId) : null;
+  const targetOptions = ready
+    ? loaded.input.teams
+        .filter((t) => !t.isMine)
+        .flatMap((t) => t.assets.filter((a) => a.position !== 'PICK' && a.value > 0).map((a) => ({ a, owner: t.name })))
+        .sort((x, y) => y.a.value - x.a.value)
+        .slice(0, 120)
+    : [];
+
   const { data: saved } = await supabase
     .from('saved_trades')
-    .select('id,partner_roster_id,give_ids,get_ids,value_delta_pct,rationale,created_at')
+    .select('id,partner_roster_id,give_ids,get_ids,value_delta_pct,rationale,created_at,status,status_updated_at,snapshot')
     .eq('league_id', id)
     .order('created_at', { ascending: false });
   const teamName = new Map(loaded.input.teams.map((t) => [t.rosterId, t.name]));
   const nm = (x: string) => loaded.nameById.get(x) ?? `Player ${x}`;
+  const teamById = new Map(loaded.input.teams.map((t) => [t.rosterId, new Map(t.assets.map((a) => [a.id, a]))]));
+  const myAssets = me ? new Map(me.assets.map((a) => [a.id, a])) : new Map();
 
   return (
     <AppShell email={user.email ?? ''}>
@@ -195,6 +210,37 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
           </section>
 
           <section className="mt-8">
+            <h2 className="mb-2 text-ink">Find a trade for a player</h2>
+            <form method="get" className="flex flex-wrap items-end gap-2 text-sm">
+              <label className="min-w-0 flex-1">Who do you want?
+                <select name="target" defaultValue={targetId ?? ''} className={`${input} mt-1 w-full`}>
+                  <option value="">Choose a player...</option>
+                  {targetOptions.map(({ a, owner }) => (
+                    <option key={a.id} value={a.id}>{a.name} ({a.position}, {a.team ?? 'FA'}) · {owner} · {a.value}</option>
+                  ))}
+                </select>
+              </label>
+              <button className={btn}>Find offers</button>
+              {targetId && <Link href={`/leagues/${id}/trades`} className={btnGhost}>Clear</Link>}
+            </form>
+            {found && (
+              <div className="mt-3 space-y-4">
+                {found.problem === 'on_my_team' && <Notice kind="info">{found.target?.name} is already on your team.</Notice>}
+                {found.problem === 'not_found' && <Notice kind="info">That player is not on any roster in this league.</Notice>}
+                {found.problem === 'no_partner_value' && found.suggestions.length === 0 && (
+                  <Notice kind="info">
+                    Nothing in your roster makes a fair offer for {found.target?.name} that {found.ownerName} would also gain from.
+                    Try a different outlook, or a player closer to your team's value.
+                  </Notice>
+                )}
+                {found.suggestions.map((s) => (
+                  <SuggestionCard key={`t:${s.give.map((a) => a.id)}:${s.get.map((a) => a.id)}`} s={s} leagueId={id} />
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="mt-8">
             <h2 className="mb-3 text-ink">
               Suggested trades ({result.suggestions.length})
             </h2>
@@ -222,24 +268,54 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
         <section className="mt-8">
           <h2 className="mb-3 text-ink">Saved ideas</h2>
           <ul className="space-y-2">
-            {saved.map((t) => (
-              <li key={t.id} className="flex items-start justify-between gap-3 border-[3px] border-ink bg-white p-3 text-sm">
-                <div>
-                  <div className="font-medium">
-                    {(t.give_ids as string[]).map(nm).join(' + ')} <span className="text-zinc-400">for</span> {(t.get_ids as string[]).map(nm).join(' + ')}
+            {saved.map((t) => {
+              const status = (t.status ?? 'idea') as SavedStatus;
+              const v = checkSaved(
+                { give_ids: t.give_ids as string[], get_ids: t.get_ids as string[], value_delta_pct: t.value_delta_pct == null ? null : Number(t.value_delta_pct), status, snapshot: (t.snapshot as any) ?? null },
+                myAssets,
+                teamById.get(t.partner_roster_id) ?? null,
+                nm,
+              );
+              return (
+                <li key={t.id} className="border-[3px] border-ink bg-white p-3 text-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="font-medium">
+                        {(t.give_ids as string[]).map(nm).join(' + ')} <span className="text-zinc-400">for</span> {(t.get_ids as string[]).map(nm).join(' + ')}
+                      </div>
+                      <div className="text-xs text-zinc-500">
+                        with {teamName.get(t.partner_roster_id) ?? `team ${t.partner_roster_id}`} · saved {new Date(t.created_at).toLocaleDateString('en-US', { timeZone: 'UTC' })}
+                        {t.value_delta_pct != null ? ` · market ${Number(t.value_delta_pct) > 0 ? '+' : ''}${Number(t.value_delta_pct).toFixed(1)}%` : ''}
+                        {v.nowDeltaPct != null && v.state !== 'invalid' ? ` (now ${v.nowDeltaPct > 0 ? '+' : ''}${v.nowDeltaPct.toFixed(1)}%)` : ''}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className={`pixel-badge ${status === 'accepted' ? 'bg-emerald-600 text-white' : status === 'declined' ? 'bg-red-600 text-white' : status === 'proposed' ? 'bg-sky-100 text-sky-900' : 'bg-zinc-100 text-zinc-800'}`}>
+                        {STATUS_LABEL[status]}
+                      </span>
+                      {v.state === 'invalid' && <span className="pixel-badge bg-red-600 text-white">No longer possible</span>}
+                      {v.state === 'changed' && <span className="pixel-badge bg-amber-100 text-amber-900">Market moved</span>}
+                    </div>
                   </div>
-                  <div className="text-xs text-zinc-500">
-                    with {teamName.get(t.partner_roster_id) ?? `team ${t.partner_roster_id}`} · saved {new Date(t.created_at).toLocaleDateString('en-US', { timeZone: 'UTC' })}
-                    {t.value_delta_pct != null ? ` · market ${Number(t.value_delta_pct) > 0 ? '+' : ''}${Number(t.value_delta_pct).toFixed(1)}%` : ''}
+                  {v.reasons.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5">{v.reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {STATUSES.filter((x) => x !== status).map((x) => (
+                      <form key={x} action={setTradeStatus}>
+                        <input type="hidden" name="league_id" value={id} />
+                        <input type="hidden" name="id" value={t.id} />
+                        <input type="hidden" name="status" value={x} />
+                        <button className={btnGhost}>{x === 'idea' ? 'Back to idea' : `Mark ${STATUS_LABEL[x].toLowerCase()}`}</button>
+                      </form>
+                    ))}
+                    <form action={deleteSavedTrade}>
+                      <input type="hidden" name="league_id" value={id} />
+                      <input type="hidden" name="id" value={t.id} />
+                      <button className={btnGhost}>Remove</button>
+                    </form>
                   </div>
-                </div>
-                <form action={deleteSavedTrade}>
-                  <input type="hidden" name="league_id" value={id} />
-                  <input type="hidden" name="id" value={t.id} />
-                  <button className={btnGhost}>Remove</button>
-                </form>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
