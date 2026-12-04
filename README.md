@@ -154,3 +154,8 @@ select player_name, value from fc_values_latest where is_pick order by player_na
 
 ## Trade history from Sleeper
 `/leagues/[id]/history` now pulls completed trades from Sleeper (this season plus up to two earlier ones) and judges each by today's market values, with "then" values when FantasyCalc history reaches back that far (`src/lib/trades/transactions.ts`, `transactionsLoad.ts`). No migration.
+
+## Phase 7d: playoff outlook, installable app, trophy case
+- `/leagues/[id]/outlook`: simulates the rest of the regular season from Sleeper's schedule and each team's lineup strength (`src/lib/outlook.ts`, `scheduleLoad.ts`). Only meaningful during the season.
+- Installable: `src/app/manifest.ts` plus icons in `public/`. Open the site on your phone and use "Add to Home Screen". No push notifications.
+- `/achievements`: trophy case badges computed from your activity (`src/lib/achievements.ts`).

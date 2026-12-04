@@ -103,3 +103,8 @@ export interface SleeperTransaction {
 /** One week of transactions (week 0 holds offseason moves). Empty when Sleeper has none. */
 export const getLeagueTransactions = (leagueId: string, week: number) =>
   fetchJson<SleeperTransaction[] | null>(`${BASE}/league/${encodeURIComponent(leagueId)}/transactions/${week}`);
+
+export interface SleeperMatchup { roster_id: number; matchup_id: number | null; points?: number }
+/** One week's pairings. Future weeks list the scheduled matchup_id for each roster once Sleeper has set the schedule. */
+export const getLeagueMatchups = (leagueId: string, week: number) =>
+  fetchJson<SleeperMatchup[] | null>(`${BASE}/league/${encodeURIComponent(leagueId)}/matchups/${week}`);

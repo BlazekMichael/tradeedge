@@ -225,7 +225,10 @@ async function Content({ searchParams }: { searchParams: SP }) {
     <AppShell email={user.email ?? ''}>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1>Your leagues</h1>
-        <Link href="/leagues/link" className={btn}>Link a Sleeper league</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/achievements" className={btnGhost}>Trophy case</Link>
+          <Link href="/leagues/link" className={btn}>Link a Sleeper league</Link>
+        </div>
       </div>
       {(sp.error || error) && <Notice kind="error">{sp.error ?? error?.message}</Notice>}
       {!leagues || leagues.length === 0 ? (
