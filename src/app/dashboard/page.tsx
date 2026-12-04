@@ -6,7 +6,9 @@ import { requireUser } from '@/lib/auth/session';
 import { loadValueHistory } from '@/lib/dashboardData';
 import { buildDigest, digestHasNews, pickBaseline, shouldSnapshot, toSnapshotPlayers, type Digest, type RosterNow, type Snapshot } from '@/lib/digest';
 import { applyOverride, normalizeFormat } from '@/lib/format';
+import { suggestTrades } from '@/lib/trades/engine';
 import { loadTradeInput } from '@/lib/trades/load';
+import { offerLine } from '@/lib/trades/offer';
 import { buildProfiles } from '@/lib/trades/profile';
 import { checkSaved, type SavedStatus } from '@/lib/trades/saved';
 import { isPlayer, type Asset, type Strategy } from '@/lib/trades/types';
@@ -153,6 +155,12 @@ async function LeagueCard({ league, db }: { league: LeagueRow; db: Db }) {
   }
   const open = saved?.length ?? 0;
   const n = loaded.input.teams.length;
+  let best: ReturnType<typeof suggestTrades>['suggestions'][number] | null = null;
+  try {
+    best = suggestTrades(loaded.input).suggestions[0] ?? null;
+  } catch {
+    best = null;
+  }
 
   return frame(
     <>
@@ -171,6 +179,14 @@ async function LeagueCard({ league, db }: { league: LeagueRow; db: Db }) {
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <Top title="Buy-low on your roster" rows={buys} />
           <Top title="Sell-high on your roster" rows={sells} />
+        </div>
+      )}
+
+      {best && (
+        <div className="mt-3 border-[3px] border-ink bg-[#c2f0c2] p-3">
+          <h3 className="mb-1 text-xs uppercase">Best offer to make</h3>
+          <p className="text-base">{offerLine(best)}</p>
+          <Link href={`/leagues/${league.id}/trades`} className="text-sm underline">See why and the other ideas</Link>
         </div>
       )}
 

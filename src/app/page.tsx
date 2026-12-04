@@ -14,7 +14,7 @@ export default function Home() {
           thinks they are worth. Link your Sleeper league to see your roster through that lens.
         </p>
         <div className="mt-8">
-          <Link href="/dashboard" className={`${btn} blink-btn`}>Press start</Link>
+          <Link href="/dashboard" className={`${btn} blink-btn`}>Start</Link>
         </div>
         <div className="mt-5 flex flex-wrap justify-center gap-4">
           <Link href="/signup" className={btnGhost}>New game</Link>

@@ -101,6 +101,23 @@ describe('saved trades and strategy (as a signed-in user)', () => {
     });
   });
 
+  it('trade block is private, unique per asset, and cannot be written for another user', async () => {
+    await as(U1, async () => {
+      await db.query(`insert into trade_block (league_id, user_id, asset_id) values ($1,$2,'4046')`, [league1, U1]);
+      await expect(db.query(`insert into trade_block (league_id, user_id, asset_id) values ($1,$2,'4046')`, [league1, U1])).rejects.toThrow();
+      expect((await db.query('select 1 from trade_block')).rows).toHaveLength(1);
+    });
+    await as(U2, async () => {
+      expect((await db.query('select 1 from trade_block')).rows).toHaveLength(0);
+      await expect(db.query(`insert into trade_block (league_id, user_id, asset_id) values ($1,$2,'1')`, [league1, U2])).rejects.toThrow();
+      await db.query('delete from trade_block');
+    });
+    await as(U1, async () => {
+      expect((await db.query('select 1 from trade_block')).rows).toHaveLength(1);
+      await db.query('delete from trade_block');
+    });
+  });
+
   it('strategy override accepts the three values and null, and rejects anything else', async () => {
     await as(U1, async () => {
       for (const v of ['contender', 'fringe', 'rebuilder']) {

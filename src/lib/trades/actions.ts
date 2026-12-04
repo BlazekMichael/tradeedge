@@ -104,3 +104,31 @@ export async function setTradeStatus(fd: FormData): Promise<void> {
     .eq('league_id', leagueId);
   redirect(error ? back(leagueId, error.message) : `/leagues/${leagueId}/trades${status === 'accepted' ? '?celebrate=accepted' : ''}`);
 }
+
+const ASSET_ID = /^[0-9A-Za-z_-]{1,30}$/;
+
+/** Puts one of MY players or picks on the trade block (or takes it off). */
+export async function toggleBlock(fd: FormData): Promise<void> {
+  const { supabase, user } = await requireUser();
+  const leagueId = field(fd, 'league_id');
+  if (!UUID.test(leagueId)) redirect('/dashboard');
+  const dest = `/leagues/${leagueId}/block`;
+  const assetId = field(fd, 'asset_id');
+  const on = field(fd, 'on') === '1';
+  if (!ASSET_ID.test(assetId)) redirect(`${dest}?error=${encodeURIComponent('Invalid player')}`);
+  try {
+    if (on) {
+      const loaded = await loadTradeInput(supabase, leagueId);
+      const mine = loaded?.input.teams.find((t) => t.isMine);
+      if (!mine?.assets.some((a) => a.id === assetId)) throw new Error('That player is not on your team');
+      const { error } = await supabase.from('trade_block').upsert({ league_id: leagueId, user_id: user.id, asset_id: assetId }, { onConflict: 'league_id,asset_id', ignoreDuplicates: true });
+      if (error) throw new Error(error.message);
+    } else {
+      const { error } = await supabase.from('trade_block').delete().eq('league_id', leagueId).eq('asset_id', assetId);
+      if (error) throw new Error(error.message);
+    }
+  } catch (e) {
+    redirect(`${dest}?error=${encodeURIComponent(msg(e))}`);
+  }
+  redirect(dest);
+}

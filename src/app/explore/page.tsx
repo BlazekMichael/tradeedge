@@ -182,6 +182,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
             </div>
             <div className="flex items-center gap-3">
               <TagBadge tag={selected.action_tag} />
+              <Link href={`/players/${selected.sleeper_id}?f=${chosen.id}`} className="text-sm underline">Full profile</Link>
               <Link href={qs({ player: null })} className="text-sm text-zinc-500 underline">Close</Link>
             </div>
           </div>

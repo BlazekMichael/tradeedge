@@ -135,3 +135,9 @@ select player_name, value from fc_values_latest where is_pick order by player_na
 - **Touchdown banner** (`src/components/Touchdown.tsx`). Saving a trade idea, or marking a saved idea accepted, redirects with `?celebrate=saved|accepted`; the trades page shows a pixel banner with falling confetti for about 2.5 seconds (click to dismiss), then removes the parameter so a reload does not repeat it. With reduced motion it is a static banner.
 - **Jerseys** (`src/components/field/jerseys.ts`). The "Jerseys" footer button cycles the two players' colors through five sets. Add a set by adding one line to `JERSEYS`.
 - Sound and jersey choices are stored only in your browser (localStorage). No migration this time.
+
+## Phase 6: offers, player pages, trade block, rookies
+- Dashboard: each league card shows the single best offer to make (`src/lib/trades/offer.ts`).
+- `/players/[id]`: score, value history chart, game log, and which of your leagues roster the player. Linked from the explorer ("Full profile").
+- Trade block (`/leagues/[id]/block`, migration `0008_trade_block.sql`): mark players to shop and see the best fair offer from each team (`src/lib/trades/shop.ts`).
+- Rookie board (`/leagues/[id]/rookies`): rookies ranked by market value in your format, plus the likely best player left at each of your picks.
