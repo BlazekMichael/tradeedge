@@ -235,6 +235,9 @@ summary { font-family: var(--font-pixel); font-size: 0.55rem; text-transform: up
 /* Small touches ----------------------------------------------------------- */
 .blink { animation: blink 1s steps(2, start) infinite; }
 @keyframes blink { to { visibility: hidden; } }
+.blink-btn { animation: blink-btn 1s steps(2, start) infinite; }
+.blink-btn:hover, .blink-btn:focus-visible { animation: none; }
+@keyframes blink-btn { to { opacity: 0.45; } }
 
 ::-webkit-scrollbar { width: 14px; height: 14px; }
 ::-webkit-scrollbar-track { background: #f0e1c0; border-left: 3px solid var(--ink); }
@@ -261,6 +264,7 @@ summary { font-family: var(--font-pixel); font-size: 0.55rem; text-transform: up
 
 @media (prefers-reduced-motion: reduce) {
   .blink { animation: none; }
+  .blink-btn { animation: none; }
   .td-card { animation: none; }
   .td-confetti { display: none; }
 }

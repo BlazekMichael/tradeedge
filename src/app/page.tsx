@@ -13,9 +13,11 @@ export default function Home() {
           Find buy-low and sell-high trade targets by comparing what players produce with what the market
           thinks they are worth. Link your Sleeper league to see your roster through that lens.
         </p>
-        <p className="blink mt-8 font-pixel text-xs uppercase">Press start</p>
+        <div className="mt-8">
+          <Link href="/dashboard" className={`${btn} blink-btn`}>Press start</Link>
+        </div>
         <div className="mt-5 flex flex-wrap justify-center gap-4">
-          <Link href="/signup" className={btn}>New game</Link>
+          <Link href="/signup" className={btnGhost}>New game</Link>
           <Link href="/login" className={btnGhost}>Continue</Link>
           <Link href="/explore" className={btnGhost}>Explore players</Link>
         </div>
