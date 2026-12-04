@@ -8,9 +8,9 @@ import { loadTradeInput } from '@/lib/trades/load';
 import { judgeTrade, parseTrades, sideValue, type LeagueTrade } from '@/lib/trades/transactions';
 import { loadLeagueTransactions, loadPlayerInfo, loadValuesAt } from '@/lib/trades/transactionsLoad';
 import type { Asset } from '@/lib/trades/types';
+import { UUID } from '@/lib/ids';
 
 type Params = Promise<{ id: string }>;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const AGING: Record<Aging, { text: string; cls: string }> = {
   better: { text: 'Aging well', cls: 'bg-emerald-600 text-white' },
   worse: { text: 'Aging poorly', cls: 'bg-red-600 text-white' },
@@ -62,7 +62,7 @@ async function Content({ params }: { params: Params }) {
 
   return (
     <AppShell email={user.email ?? ''}>
-      <div className="mb-1 text-sm"><Link href={`/leagues/${id}`} className="text-zinc-500 underline">Back to {loaded.leagueName}</Link></div>
+      <div className="mb-1 text-sm"><Link href={`/leagues/${id}/tools`} className="text-zinc-500 underline">Back to tools</Link></div>
       <h1>Trade history</h1>
       <p className="mt-1 text-sm text-zinc-500">Completed trades in this league (pulled from Sleeper, most recent first) judged by today's market values. Draft picks already used and players without a value are left out of the totals and noted.</p>
       <section className="mt-6">

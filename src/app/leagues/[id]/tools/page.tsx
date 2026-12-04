@@ -3,9 +3,9 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { AppShell, Loading } from '@/components/ui';
 import { requireUser } from '@/lib/auth/session';
+import { UUID } from '@/lib/ids';
 
 type Params = Promise<{ id: string }>;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const GROUPS = [
   {

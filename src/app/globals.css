@@ -149,7 +149,31 @@ a { text-underline-offset: 3px; }
 .scoreboard a.pixel-btn { color: #fff; }
 .scoreboard a.pixel-btn-ghost { color: var(--ink); }
 
-.kickoff-spacer { height: 30vh; min-height: 120px; }
+.kickoff-spacer { height: 30vh; min-height: 120px; position: relative; }
+
+/* Jumbotron hanging in the stands above the field; shows your record in each linked league. */
+.stadium-board {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92vw, 440px);
+  background: var(--ink);
+  border: 4px solid var(--paper);
+  outline: 4px solid var(--ink);
+  box-shadow: 0 6px 0 rgba(20, 18, 31, 0.5);
+  color: #ffb000;
+  font-family: 'VT323', monospace;
+  font-size: 1.35rem;
+  line-height: 1.15;
+  padding: 4px 10px 6px;
+  text-shadow: 0 0 6px rgba(255, 176, 0, 0.55);
+  pointer-events: none;
+}
+.stadium-board-head,
+.stadium-board-row { display: flex; justify-content: space-between; gap: 12px; }
+.stadium-board-head { font-family: 'Press Start 2P', monospace; font-size: 0.5rem; text-transform: uppercase; color: #ff6a3d; margin-bottom: 3px; }
+.stadium-board-row span:last-child { font-variant-numeric: tabular-nums; color: #fff1e8; }
 
 .pixel-btn,
 .pixel-btn-ghost {

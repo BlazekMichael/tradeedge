@@ -7,10 +7,10 @@ import { requireUser } from '@/lib/auth/session';
 import { evaluateOffer, VERDICT_TEXT } from '@/lib/trades/evaluate';
 import { loadTradeInput } from '@/lib/trades/load';
 import type { Asset } from '@/lib/trades/types';
+import { UUID } from '@/lib/ids';
 
 type Params = Promise<{ id: string }>;
 type SP = Promise<Record<string, string | string[] | undefined>>;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ID = /^[0-9A-Za-z_-]{1,30}$/;
 const many = (v: string | string[] | undefined): string[] => (v == null ? [] : Array.isArray(v) ? v : [v]).filter((x) => ID.test(x)).slice(0, 6);
 const VERDICT_CLS = { great: 'bg-emerald-600 text-white', good: 'bg-emerald-100 text-emerald-900', fair: 'bg-zinc-100 text-zinc-800', poor: 'bg-red-600 text-white' } as const;
@@ -47,7 +47,7 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
 
   return (
     <AppShell email={user.email ?? ''}>
-      <div className="mb-1 text-sm"><Link href={`/leagues/${id}`} className="text-zinc-500 underline">Back to {loaded.leagueName}</Link></div>
+      <div className="mb-1 text-sm"><Link href={`/leagues/${id}/tools`} className="text-zinc-500 underline">Back to tools</Link></div>
       <h1>Offer check</h1>
       <p className="mt-1 text-sm text-zinc-500">{loaded.formatLabel} · Got an offer, or drafting one? Enter both sides to see how it grades and what to counter with.</p>
       <div className="mt-4 space-y-2">

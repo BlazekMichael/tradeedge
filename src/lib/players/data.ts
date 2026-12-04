@@ -23,7 +23,7 @@ export interface PlayerProfile {
 }
 
 /** Public reference data for one player in one scoring format. Null when the player does not exist. */
-export async function loadPlayerProfile(id: string, formatId: number, season: number): Promise<PlayerProfile | null> {
+export async function loadPlayerProfile(id: string, formatId: number): Promise<PlayerProfile | null> {
   'use cache';
   cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
   const db = adminClient();

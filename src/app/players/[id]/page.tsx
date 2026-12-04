@@ -76,7 +76,7 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
   const defaultKey = formatKey(DEFAULT_FORMATS[1]);
   const f = formats.find((x) => x.id === Number(sp.f)) ?? formats.find((x) => formatKey(x.format) === defaultKey) ?? formats[0];
 
-  const p = await loadPlayerProfile(id, f.id, f.season);
+  const p = await loadPlayerProfile(id, f.id);
   if (!p) notFound();
 
   const vs = summarizeValues(p.history);

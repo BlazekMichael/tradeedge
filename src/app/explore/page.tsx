@@ -8,10 +8,10 @@ import { loadScoredFormats, loadScores } from '@/lib/explorer/data';
 import { explain, filterRows, formatLabel, parseQuery, POSITIONS, tagCounts, VIEWS } from '@/lib/explorer/logic';
 import { resolveFormatId } from '@/lib/leagues/sync';
 import { userClient } from '@/lib/supabase/server';
+import { UUID } from '@/lib/ids';
 
 type SP = Promise<Record<string, string | undefined>>;
 const MAX_ROWS = 150;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const pct = (n: number | null | undefined) => (n == null ? '—' : String(Math.round(n)));
 const fmt1 = (n: number | null | undefined) => (n == null ? '—' : n.toFixed(1));

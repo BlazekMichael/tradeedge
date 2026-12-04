@@ -6,9 +6,9 @@ import { requireUser } from '@/lib/auth/session';
 import { loadTradeInput } from '@/lib/trades/load';
 import { rankWaivers, type WaiverKind } from '@/lib/trades/waivers';
 import { loadFreeAgents } from '@/lib/trades/waiversLoad';
+import { UUID } from '@/lib/ids';
 
 type Params = Promise<{ id: string }>;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const KIND: Record<WaiverKind, { label: string; cls: string }> = {
   starter: { label: 'Starter', cls: 'bg-emerald-600 text-white' },
@@ -28,7 +28,7 @@ async function Content({ params }: { params: Params }) {
 
   return (
     <AppShell email={user.email ?? ''}>
-      <div className="mb-1 text-sm"><Link href={`/leagues/${id}`} className="text-zinc-500 underline">Back to {loaded.leagueName}</Link></div>
+      <div className="mb-1 text-sm"><Link href={`/leagues/${id}/tools`} className="text-zinc-500 underline">Back to tools</Link></div>
       <h1>Waiver pickups</h1>
       <p className="mt-1 text-sm text-zinc-500">{loaded.formatLabel}</p>
 

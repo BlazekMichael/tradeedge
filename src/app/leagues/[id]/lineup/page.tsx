@@ -5,9 +5,9 @@ import { AppShell, Loading, Notice, TagBadge } from '@/components/ui';
 import { requireUser } from '@/lib/auth/session';
 import { loadTradeInput } from '@/lib/trades/load';
 import { startSit, type Ranked } from '@/lib/trades/startsit';
+import { UUID } from '@/lib/ids';
 
 type Params = Promise<{ id: string }>;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const n1 = (n: number | null) => (n == null ? '—' : n.toFixed(1));
 
 function Who({ r }: { r: Ranked }) {
@@ -30,7 +30,7 @@ async function Content({ params }: { params: Params }) {
 
   return (
     <AppShell email={user.email ?? ''}>
-      <div className="mb-1 text-sm"><Link href={`/leagues/${id}`} className="text-zinc-500 underline">Back to {loaded.leagueName}</Link></div>
+      <div className="mb-1 text-sm"><Link href={`/leagues/${id}/tools`} className="text-zinc-500 underline">Back to tools</Link></div>
       <h1>Start / sit</h1>
       <p className="mt-1 text-sm text-zinc-500">Ranked by expected and actual points per game, with injury designations from Sleeper. Matchups are not factored in, so use this as a tiebreaker for close calls.</p>
       {!me && <div className="mt-4"><Notice kind="info">Your team was not found in this league. Refresh the league from its page.</Notice></div>}

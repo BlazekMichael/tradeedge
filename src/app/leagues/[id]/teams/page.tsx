@@ -8,9 +8,9 @@ import { loadTradeInput } from '@/lib/trades/load';
 import { rankMates } from '@/lib/trades/mates';
 import { offerLine } from '@/lib/trades/offer';
 import { isPlayer } from '@/lib/trades/types';
+import { UUID } from '@/lib/ids';
 
 type Params = Promise<{ id: string }>;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LABEL = { contender: 'Contender', fringe: 'Middle', rebuilder: 'Rebuilder' } as const;
 
 async function Content({ params }: { params: Params }) {
@@ -27,7 +27,7 @@ async function Content({ params }: { params: Params }) {
 
   return (
     <AppShell email={user.email ?? ''}>
-      <div className="mb-1 text-sm"><Link href={`/leagues/${id}`} className="text-zinc-500 underline">Back to {loaded.leagueName}</Link></div>
+      <div className="mb-1 text-sm"><Link href={`/leagues/${id}/tools`} className="text-zinc-500 underline">Back to tools</Link></div>
       <h1>League mates</h1>
       <p className="mt-1 text-sm text-zinc-500">{loaded.formatLabel} · Teams sorted by how well their roster fits yours. A need is a position where a team is thin; spare depth is a valuable player outside their best lineup.</p>
       {!ready && <div className="mt-4"><Notice kind="info">Trade data is not ready for this league yet.</Notice></div>}

@@ -7,9 +7,9 @@ import { simulateOutlook } from '@/lib/outlook';
 import { loadSchedule } from '@/lib/scheduleLoad';
 import { loadTradeInput } from '@/lib/trades/load';
 import { buildProfiles } from '@/lib/trades/profile';
+import { UUID } from '@/lib/ids';
 
 type Params = Promise<{ id: string }>;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function Content({ params }: { params: Params }) {
   const [{ id }, { supabase, user }] = await Promise.all([params, requireUser()]);
@@ -17,7 +17,7 @@ async function Content({ params }: { params: Params }) {
   const loaded = await loadTradeInput(supabase, id);
   if (!loaded) notFound();
   const { data: lg } = await supabase.from('leagues').select('sleeper_league_id').eq('id', id).maybeSingle();
-  const back = <div className="mb-1 text-sm"><Link href={`/leagues/${id}`} className="text-zinc-500 underline">Back to {loaded.leagueName}</Link></div>;
+  const back = <div className="mb-1 text-sm"><Link href={`/leagues/${id}/tools`} className="text-zinc-500 underline">Back to tools</Link></div>;
 
   let sched: Awaited<ReturnType<typeof loadSchedule>> | null = null;
   let failed = false;

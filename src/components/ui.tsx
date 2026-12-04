@@ -1,7 +1,8 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { signOut } from '@/lib/auth/actions';
 import SettingsBar from './SettingsBar';
+import StadiumBoard from './StadiumBoard';
 
 export const btn = 'pixel-btn';
 export const btnGhost = 'pixel-btn-ghost';
@@ -52,7 +53,9 @@ export function AppShell({ email, children }: { email?: string | null; children:
           </div>
         </div>
       </header>
-      <div className="kickoff-spacer" aria-hidden />
+      <div className="kickoff-spacer">
+        {email ? <Suspense fallback={null}><StadiumBoard /></Suspense> : null}
+      </div>
       <main className="pixel-card mx-auto mb-6 max-w-5xl px-4 py-5 sm:px-6">{children}</main>
       <footer className="mx-auto mb-8 max-w-5xl px-3 text-base">
         <span className="inline-block bg-[#1d2b53] px-2 py-1 text-[#fff1e8]">

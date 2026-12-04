@@ -7,9 +7,9 @@ import { loadTradeInput } from '@/lib/trades/load';
 import { draftSeason, draftTargets, rankRookies } from '@/lib/trades/rookies';
 import { loadRookies } from '@/lib/trades/rookiesLoad';
 import { isPlayer } from '@/lib/trades/types';
+import { UUID } from '@/lib/ids';
 
 type Params = Promise<{ id: string }>;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function Content({ params }: { params: Params }) {
   const [{ id }, { supabase, user }] = await Promise.all([params, requireUser()]);
@@ -17,7 +17,7 @@ async function Content({ params }: { params: Params }) {
   const loaded = await loadTradeInput(supabase, id);
   if (!loaded) notFound();
   const me = loaded.input.teams.find((t) => t.isMine);
-  const back = <div className="mb-1 text-sm"><Link href={`/leagues/${id}`} className="text-zinc-500 underline">Back to {loaded.leagueName}</Link></div>;
+  const back = <div className="mb-1 text-sm"><Link href={`/leagues/${id}/tools`} className="text-zinc-500 underline">Back to tools</Link></div>;
 
   if (loaded.formatId == null || !loaded.hasValues) {
     return <AppShell email={user.email ?? ''}>{back}<h1>Rookie board</h1><div className="mt-4"><Notice kind="info">Market values for this format are still loading.</Notice></div></AppShell>;

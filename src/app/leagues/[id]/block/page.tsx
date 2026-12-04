@@ -7,10 +7,10 @@ import { requireUser } from '@/lib/auth/session';
 import { toggleBlock } from '@/lib/trades/actions';
 import { loadTradeInput } from '@/lib/trades/load';
 import { shopAsset } from '@/lib/trades/shop';
+import { UUID } from '@/lib/ids';
 
 type Params = Promise<{ id: string }>;
 type SP = Promise<{ error?: string }>;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function Content({ params, searchParams }: { params: Params; searchParams: SP }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
@@ -38,7 +38,7 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
 
   return (
     <AppShell email={user.email ?? ''}>
-      <div className="mb-1 text-sm"><Link href={`/leagues/${id}`} className="text-zinc-500 underline">Back to {loaded.leagueName}</Link></div>
+      <div className="mb-1 text-sm"><Link href={`/leagues/${id}/tools`} className="text-zinc-500 underline">Back to tools</Link></div>
       <h1>Trade block</h1>
       <p className="mt-1 text-sm text-zinc-500">{loaded.formatLabel} · Pick the players you would move and see what each team could send back.</p>
 

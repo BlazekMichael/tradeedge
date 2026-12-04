@@ -6,6 +6,7 @@ import { requireUser } from '@/lib/auth/session';
 import { deleteLeague, refreshLeague, saveFormat } from '@/lib/leagues/actions';
 import { getLeagueView, type RosterPlayer, type Slot } from '@/lib/leagues/queries';
 import type { LeagueFormat } from '@/lib/types';
+import { UUID } from '@/lib/ids';
 
 // Refresh / format changes also fetch FantasyCalc values and recompute scores in the background.
 export const maxDuration = 60;
@@ -13,7 +14,6 @@ export const maxDuration = 60;
 type Params = Promise<{ id: string }>;
 type SP = Promise<{ error?: string }>;
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SLOT_TITLE: Record<Slot, string> = { starter: 'Starters', bench: 'Bench', reserve: 'Injured reserve', taxi: 'Taxi squad' };
 const fmt1 = (n: number | null | undefined) => (n == null ? '—' : n.toFixed(1));
 const pct = (n: number | null | undefined) => (n == null ? '—' : String(Math.round(n)));

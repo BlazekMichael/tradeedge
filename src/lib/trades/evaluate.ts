@@ -45,10 +45,10 @@ export function buildDeal(input: LeagueInput, partnerId: number, giveIds: string
   const give = [...new Set(giveIds)].map((x) => mine.get(x));
   const get = [...new Set(getIds)].map((x) => theirs.get(x));
   if (give.some((a) => !a) || get.some((a) => !a)) return { s: null, problem: 'bad_input' };
-  return build(input, profiles, meTeam, team, me, partner, give as Asset[], get as Asset[]);
+  return build(input, meTeam, team, me, partner, give as Asset[], get as Asset[]);
 }
 
-function build(input: LeagueInput, profiles: ReturnType<typeof buildProfiles>['profiles'], meTeam: LeagueInput['teams'][number], team: LeagueInput['teams'][number], me: any, partner: any, give: Asset[], get: Asset[]): { s: Suggestion | null; problem: Evaluation['problem'] } {
+function build(input: LeagueInput, meTeam: LeagueInput['teams'][number], team: LeagueInput['teams'][number], me: any, partner: any, give: Asset[], get: Asset[]): { s: Suggestion | null; problem: Evaluation['problem'] } {
   const { slots, dynasty } = input;
   const gv = sumSorted(give.map((a) => a.value));
   const rv = sumSorted(get.map((a) => a.value));
@@ -125,7 +125,7 @@ export function evaluateOffer(input: LeagueInput, partnerId: number, giveIds: st
     if (seen.has(k)) continue;
     seen.add(k);
     if (!give.some(isPlayer) && !get.some(isPlayer)) continue;
-    const r = build(input, profiles, meTeam, team, me, partner, give, get).s;
+    const r = build(input, meTeam, team, me, partner, give, get).s;
     if (!r || !accepts(r) || r.myUtilityPct < F.maxTargetLossPct) continue;
     // A counter has to be better for me than what was offered.
     if (r.myUtilityPct <= s.myUtilityPct && r.deltaPct <= s.deltaPct) continue;

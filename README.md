@@ -159,3 +159,7 @@ select player_name, value from fc_values_latest where is_pick order by player_na
 - `/leagues/[id]/outlook`: simulates the rest of the regular season from Sleeper's schedule and each team's lineup strength (`src/lib/outlook.ts`, `scheduleLoad.ts`). Only meaningful during the season.
 - Installable: `src/app/manifest.ts` plus icons in `public/`. Open the site on your phone and use "Add to Home Screen". No push notifications.
 - `/achievements`: trophy case badges computed from your activity (`src/lib/achievements.ts`).
+
+## Scoreboard and cleanup
+- The stadium scoreboard in the stands shows your record in each linked league (`src/components/StadiumBoard.tsx`, `BoardView.tsx`, `src/lib/board.ts`). Records update when you refresh a league from Sleeper.
+- Cleanup: friendly error and not-found pages, tool pages link back to the Tools hub, shared `UUID` check in `src/lib/ids.ts`, unused code removed.

@@ -4,9 +4,9 @@ import { redirect } from 'next/navigation';
 import { requireUser } from '../auth/session';
 import { loadTradeInput } from './load';
 import { STATUSES, type SavedStatus } from './saved';
+import { UUID } from '../ids';
 
 const field = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ID_LIST = /^[0-9A-Za-z,]{1,200}$/;
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const back = (leagueId: string, error: string) => `/leagues/${leagueId}/trades?error=${encodeURIComponent(error)}`;
