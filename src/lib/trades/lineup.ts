@@ -2,7 +2,7 @@ import type { Position } from '../types';
 import { isPlayer, type Asset, type PlayerAsset } from './types';
 
 /** Which positions may fill each Sleeper roster slot. Kickers, defenses and IDP slots are ignored. */
-const ELIGIBLE: Record<string, Position[]> = {
+export const ELIGIBLE: Record<string, Position[]> = {
   QB: ['QB'],
   RB: ['RB'],
   WR: ['WR'],

@@ -17,8 +17,6 @@ export default function Home() {
           <Link href="/dashboard" className={`${btn} blink-btn`}>Start</Link>
         </div>
         <div className="mt-5 flex flex-wrap justify-center gap-4">
-          <Link href="/signup" className={btnGhost}>New game</Link>
-          <Link href="/login" className={btnGhost}>Continue</Link>
           <Link href="/explore" className={btnGhost}>Explore players</Link>
         </div>
       </div>

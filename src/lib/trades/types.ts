@@ -31,6 +31,9 @@ export interface Asset {
   value_pct: number | null;
   games: number | null;
   flags: string[];
+  /** Last season's fantasy points and expected points per game (players only), when known. */
+  fpPg?: number | null;
+  xfpPg?: number | null;
 }
 
 export type PlayerAsset = Asset & { position: Position };

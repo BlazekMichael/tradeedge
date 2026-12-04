@@ -9,6 +9,7 @@ import { applyOverride, normalizeFormat } from '@/lib/format';
 import { suggestTrades } from '@/lib/trades/engine';
 import { loadTradeInput } from '@/lib/trades/load';
 import { offerLine } from '@/lib/trades/offer';
+import { startSit } from '@/lib/trades/startsit';
 import { buildProfiles } from '@/lib/trades/profile';
 import { checkSaved, type SavedStatus } from '@/lib/trades/saved';
 import { isPlayer, type Asset, type Strategy } from '@/lib/trades/types';
@@ -155,6 +156,7 @@ async function LeagueCard({ league, db }: { league: LeagueRow; db: Db }) {
   }
   const open = saved?.length ?? 0;
   const n = loaded.input.teams.length;
+  const hurt = startSit(me.assets, loaded.input.slots).injured.slice(0, 4);
   let best: ReturnType<typeof suggestTrades>['suggestions'][number] | null = null;
   try {
     best = suggestTrades(loaded.input).suggestions[0] ?? null;
@@ -179,6 +181,14 @@ async function LeagueCard({ league, db }: { league: LeagueRow; db: Db }) {
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <Top title="Buy-low on your roster" rows={buys} />
           <Top title="Sell-high on your roster" rows={sells} />
+        </div>
+      )}
+
+      {hurt.length > 0 && (
+        <div className="mt-3 border-[3px] border-ink bg-[#ffe9a8] p-3 text-base">
+          <h3 className="mb-1 text-xs uppercase">Injury report</h3>
+          {hurt.map((h, i) => <span key={h.asset.id}>{i > 0 && ', '}{h.asset.name} <span className={h.out ? 'text-red-600' : 'text-amber-700'}>({h.note})</span></span>)}
+          {' '}<Link href={`/leagues/${league.id}/lineup`} className="text-sm underline">Set lineup</Link>
         </div>
       )}
 

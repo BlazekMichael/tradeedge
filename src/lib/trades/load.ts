@@ -68,7 +68,7 @@ export async function loadTradeInput(db: Db, leagueId: string): Promise<LoadedLe
         ? Promise.resolve({ data: [], error: null })
         : db
             .from('player_scores')
-            .select('sleeper_id,season,prod_pct,value_pct,value_gap,action_tag,games,flags')
+            .select('sleeper_id,season,prod_pct,value_pct,value_gap,action_tag,games,flags,fp_pg,xfp_pg')
             .eq('format_id', formatId)
             .in('sleeper_id', chunk)
             .order('season', { ascending: false }),
@@ -107,6 +107,8 @@ export async function loadTradeInput(db: Db, leagueId: string): Promise<LoadedLe
         value_pct: num(sc?.value_pct),
         games: num(sc?.games),
         flags: sc?.flags ?? [],
+        fpPg: num(sc?.fp_pg),
+        xfpPg: num(sc?.xfp_pg),
       });
     }
     return {

@@ -144,3 +144,6 @@ select player_name, value from fc_values_latest where is_pick order by player_na
 
 ## Phase 7a: offer check
 `/leagues/[id]/offers`: pick a team and both sides of a deal, get a grade (market value plus lineup and future effect by your outlook), whether they could plausibly accept, and up to three counters (`src/lib/trades/evaluate.ts`).
+
+## Phase 7b: start/sit and injury report
+`/leagues/[id]/lineup` ranks your lineup by expected and actual points per game with injury designations (`src/lib/trades/startsit.ts`), flags close calls, and suggests healthy replacements. The dashboard shows an injury report per league. The home page has a single Start button.
