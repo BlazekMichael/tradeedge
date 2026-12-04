@@ -37,7 +37,7 @@ async function Content({ params }: { params: Params }) {
   return (
     <AppShell email={user.email ?? ''}>
       <div className="mb-1 text-sm"><Link href={`/leagues/${id}`} className="text-zinc-500 underline">Back to {lg.name}</Link></div>
-      <h1>Trade tools</h1>
+      <h1>Tools</h1>
       {GROUPS.map((g) => (
         <section key={g.title} className="mt-6">
           <h2 className="mb-2 text-ink">{g.title}</h2>
