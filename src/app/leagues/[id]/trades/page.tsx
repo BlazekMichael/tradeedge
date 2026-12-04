@@ -7,13 +7,14 @@ import { suggestTrades } from '@/lib/trades/engine';
 import { deleteSavedTrade, saveTrade, setStrategy, setTradeStatus } from '@/lib/trades/actions';
 import { findTradesForTarget } from '@/lib/trades/target';
 import ShareCard from '@/components/ShareCard';
+import Touchdown from '@/components/Touchdown';
 import { toCardData } from '@/components/share/data';
 import { checkSaved, STATUS_LABEL, STATUSES, type SavedStatus } from '@/lib/trades/saved';
 import { loadTradeInput } from '@/lib/trades/load';
 import type { Asset, Strategy, Suggestion, TeamProfile } from '@/lib/trades/types';
 
 type Params = Promise<{ id: string }>;
-type SP = Promise<{ error?: string; target?: string }>;
+type SP = Promise<{ error?: string; target?: string; celebrate?: string }>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LABEL: Record<Strategy, string> = { contender: 'Contender', fringe: 'Middle of the pack', rebuilder: 'Rebuilder' };
@@ -175,6 +176,8 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
 
   return (
     <AppShell email={user.email ?? ''}>
+      {sp.celebrate === 'saved' && <Touchdown sub="Idea saved to your playbook" />}
+      {sp.celebrate === 'accepted' && <Touchdown title="TRADE ACCEPTED!" sub="Nice deal, coach" />}
       <div className="mb-1 text-sm"><Link href={`/leagues/${id}`} className="text-zinc-500 underline">Back to {loaded.leagueName}</Link></div>
       <h1>Trade ideas</h1>
       <p className="mt-1 text-sm text-zinc-500">{loaded.formatLabel}</p>

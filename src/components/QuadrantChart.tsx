@@ -1,8 +1,9 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import {
-  CartesianGrid, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis,
+  CartesianGrid, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, XAxis, YAxis, ZAxis,
 } from 'recharts';
 
 export interface ChartPoint {
@@ -22,9 +23,12 @@ const GROUPS: Array<{ key: string; label: string; tags: string[]; color: string 
 ];
 
 /** Production percentile (x) against market value percentile (y). Click a dot to open that player. */
-export default function QuadrantChart({ points, baseQuery, selected }: { points: ChartPoint[]; baseQuery: string; selected: string | null }) {
+export default function QuadrantChart({ points, baseQuery, selected, onSelect }: { points: ChartPoint[]; baseQuery: string; selected: string | null; onSelect?: (id: string) => void }) {
   const router = useRouter();
-  const open = (id: string) => router.push(`/explore?${baseQuery}${baseQuery ? '&' : ''}player=${encodeURIComponent(id)}`, { scroll: false });
+  const [hover, setHover] = useState<ChartPoint | null>(null);
+  const byId = new Map(points.map((p) => [p.id, p]));
+  const shown = hover ?? (selected ? byId.get(selected) ?? null : null);
+  const open = (id: string) => onSelect ? onSelect(id) : router.push(`/explore?${baseQuery}${baseQuery ? '&' : ''}player=${encodeURIComponent(id)}`, { scroll: false });
 
   return (
     <div className="border-[3px] border-ink bg-white p-2">
@@ -41,30 +45,26 @@ export default function QuadrantChart({ points, baseQuery, selected }: { points:
             <ZAxis range={[50, 50]} />
             <ReferenceLine x={50} stroke="#14121f" strokeDasharray="4 4" />
             <ReferenceLine y={50} stroke="#14121f" strokeDasharray="4 4" />
-            <Tooltip
-              cursor={{ strokeDasharray: '3 3' }}
-              content={({ active, payload }) => {
-                const p = active && payload?.[0]?.payload as ChartPoint | undefined;
-                if (!p) return null;
-                return (
-                  <div className="border-[3px] border-ink bg-[#fff1e8] px-2 py-1 text-base">
-                    <div className="font-medium">{p.name} · {p.pos}</div>
-                    <div>Production {Math.round(p.x)} · Value {Math.round(p.y)}</div>
-                  </div>
-                );
-              }}
-            />
             {GROUPS.map((g) => (
               <Scatter
                 key={g.key}
                 name={g.label}
-                data={points.filter((p) => g.tags.includes(p.tag) && p.id !== selected)}
+                data={points.filter((p) => g.tags.includes(p.tag))}
                 fill={g.color}
                 fillOpacity={1}
-                shape="square"
+                shape={(props: any) => {
+                  const p = byId.get(props.id ?? props.payload?.id);
+                  if (!p) return <g />;
+                  return (
+                    <g style={{ cursor: 'pointer' }} data-pid={p.id}
+                      onPointerEnter={() => setHover(p)} onPointerLeave={() => setHover(null)}
+                      onClick={() => { setHover(p); open(p.id); }}>
+                      <rect x={props.cx - 12} y={props.cy - 12} width={24} height={24} fill="transparent" />
+                      <rect x={props.cx - 5} y={props.cy - 5} width={10} height={10} fill={g.color} />
+                    </g>
+                  );
+                }}
                 isAnimationActive={false}
-                cursor="pointer"
-                onClick={(d: any) => open((d?.payload ?? d).id)}
               />
             ))}
             <Scatter
@@ -73,11 +73,16 @@ export default function QuadrantChart({ points, baseQuery, selected }: { points:
               fill="#ffec27"
               stroke="#14121f"
               strokeWidth={3}
-              shape="square"
+              shape={(props: any) => <rect x={props.cx - 7} y={props.cy - 7} width={14} height={14} fill="#ffec27" stroke="#14121f" strokeWidth={3} style={{ pointerEvents: 'none' }} />}
+              tooltipType="none"
+              legendType="none"
               isAnimationActive={false}
             />
           </ScatterChart>
         </ResponsiveContainer>
+      </div>
+      <div className="min-h-[2.75rem] border-t-[3px] border-ink px-2 py-1 text-base" aria-live="polite" data-testid="chart-readout">
+        {shown ? (<><span className="font-medium">{shown.name} · {shown.pos}</span> — Production {Math.round(shown.x)} · Value {Math.round(shown.y)}</>) : 'Tap a dot to see the player.'}
       </div>
       <div className="flex flex-wrap gap-3 px-2 pb-1 text-base">
         {GROUPS.map((g) => (

@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { jerseyById } from './field/jerseys';
 import { drawScene } from './field/scene';
+import { usePrefs } from './PrefsProvider';
 
 /** Height of the sticky page header in CSS pixels; the scene starts underneath it. */
 const HEADER_PX = 56;
@@ -13,6 +15,15 @@ const HEADER_PX = 56;
  */
 export default function FieldBackground({ freezeAt }: { freezeAt?: number } = {}) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const { jersey } = usePrefs();
+  const teamsRef = useRef(jerseyById(jersey).teams);
+  const redraw = useRef<() => void>(() => {});
+
+  // A new jersey choice applies on the next frame; with motion off there is no next frame, so redraw once.
+  useEffect(() => {
+    teamsRef.current = jerseyById(jersey).teams;
+    redraw.current();
+  }, [jersey]);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -40,7 +51,10 @@ export default function FieldBackground({ freezeAt }: { freezeAt?: number } = {}
       ctx.imageSmoothingEnabled = false;
     };
 
-    const frame = (t: number) => drawScene(ctx, { w, h, top: Math.ceil(HEADER_PX / scale) }, t);
+    const frame = (t: number) => drawScene(ctx, { w, h, top: Math.ceil(HEADER_PX / scale) }, t, teamsRef.current);
+    redraw.current = () => {
+      if (reduced || freezeAt != null) frame(freezeAt ?? 0.6);
+    };
 
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);

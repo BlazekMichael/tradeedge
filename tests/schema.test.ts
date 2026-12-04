@@ -13,12 +13,12 @@ create schema auth;
 create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb);
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-create role anon; create role authenticated; create role service_role;
+create role anon; create role authenticated; create role service_role bypassrls;
 `;
+// A bare modern Supabase project: roles can use the auth schema, but NO table grants exist
+// until migration 0003 adds them (so these tests prove 0003 is sufficient).
 const GRANTS = `
-grant usage on schema public, auth to anon, authenticated, service_role;
-grant all on all tables in schema public to service_role;
-grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 `;
 
@@ -106,6 +106,28 @@ describe('apply_player_idmap', () => {
   });
 });
 
+describe('data api grants (migration 0003)', () => {
+  const asRole = async (role: string, fn: () => Promise<void>) => {
+    await db.exec(`set role ${role};`);
+    try { await fn(); } finally { await db.exec('reset role;'); }
+  };
+
+  it('service_role can write sync_runs and call the id-map function', async () => {
+    await asRole('service_role', async () => {
+      await db.exec(`insert into sync_runs (source, status) values ('fantasycalc', 'running')`);
+      expect((await db.query(`select 1 from sync_runs`)).rows.length).toBeGreaterThan(0);
+      await db.query(`select apply_player_idmap('[]'::jsonb)`);
+    });
+  });
+
+  it('anon gets no access to any app table', async () => {
+    await asRole('anon', async () => {
+      await expect(db.query(`select 1 from players`)).rejects.toThrow(/permission denied/i);
+      await expect(db.query(`select 1 from leagues`)).rejects.toThrow(/permission denied/i);
+    });
+  });
+});
+
 describe('row level security', () => {
   const fmt = JSON.stringify({ is_dynasty: false, num_qbs: 1, num_teams: 12, ppr: 1, tep: 'none' });
   let leagueOfU1 = '';
@@ -137,8 +159,8 @@ describe('row level security', () => {
     await asUser(U1, async () => {
       expect((await db.query(`select 1 from players`)).rows.length).toBeGreaterThan(0);
       expect((await db.query(`select 1 from fc_values_latest`)).rows.length).toBeGreaterThan(0);
-      await expect(db.exec(`insert into players (sleeper_id, full_name) values ('999','Hacker')`)).rejects.toThrow(/row-level security/i);
-      await expect(db.exec(`update fc_values set value = 1`)).resolves.not.toThrow(); // 0 rows visible to update: no policy
+      await expect(db.exec(`insert into players (sleeper_id, full_name) values ('999','Hacker')`)).rejects.toThrow(/permission denied|row-level security/i);
+      await expect(db.exec(`update fc_values set value = 1`)).rejects.toThrow(/permission denied/i);
       expect((await db.query<{ value: number }>(`select value from fc_values where sleeper_id='4984' order by value`)).rows[0].value).toBe(9000);
     });
   });

@@ -30,16 +30,9 @@ const DIGITS: Record<string, string[]> = {
   '9': ['111', '101', '111', '001', '111'],
 };
 
-interface Team {
-  jersey: string;
-  jerseyDark: string;
-  helmet: string;
-  pants: string;
-}
-const TEAMS: [Team, Team] = [
-  { jersey: '#ff004d', jerseyDark: '#b3003a', helmet: '#ff004d', pants: '#fff1e8' },
-  { jersey: '#29adff', jerseyDark: '#1b78c2', helmet: '#29adff', pants: '#fff1e8' },
-];
+import { JERSEYS, type Team } from './jerseys';
+
+const TEAMS: [Team, Team] = JERSEYS[0].teams;
 
 type Ctx = CanvasRenderingContext2D;
 const rect = (c: Ctx, x: number, y: number, w: number, h: number, col: string) => {
@@ -237,7 +230,7 @@ export function stage(g: SceneGeometry) {
   };
 }
 
-export function drawScene(c: Ctx, g: SceneGeometry, t: number) {
+export function drawScene(c: Ctx, g: SceneGeometry, t: number, teams: [Team, Team] = TEAMS) {
   drawBackdrop(c, g, t);
   const st = playState(t);
   const { feet, xs } = stage(g);
@@ -249,7 +242,7 @@ export function drawScene(c: Ctx, g: SceneGeometry, t: number) {
 
   for (const i of [0, 1] as const) {
     const holdsBall = st.flight == null && st.holder === i && (st.poses[i] === 'windup' || st.poses[i] === 'hold');
-    drawPlayer(c, xs[i], feet, dirs[i], st.poses[i], TEAMS[i], t, holdsBall);
+    drawPlayer(c, xs[i], feet, dirs[i], st.poses[i], teams[i], t, holdsBall);
   }
 
   if (st.flight != null) {

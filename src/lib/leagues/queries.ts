@@ -1,6 +1,7 @@
 import { applyOverride, normalizeFormat } from '../format';
 import type { Db } from '../supabase/admin';
 import type { LeagueFormat, Position } from '../types';
+import { teamLabel } from './names';
 import { resolveFormatId } from './sync';
 
 export type Slot = 'starter' | 'bench' | 'reserve' | 'taxi';
@@ -157,7 +158,7 @@ export async function getLeagueView(db: Db, leagueId: string): Promise<LeagueVie
       format_override: league.format_override, roster_positions: league.roster_positions ?? [],
     },
     format, formatId,
-    teamName: mine?.team_name ?? mine?.owner_name ?? null,
+    teamName: mine ? teamLabel({ ...mine, sleeper_roster_id: mine.sleeper_roster_id }) : null,
     record,
     numTeams: (rosters ?? []).length,
     players,

@@ -4,6 +4,7 @@ import '@fontsource/press-start-2p/400.css';
 import '@fontsource/vt323/400.css';
 import './globals.css';
 import FieldBackground from '@/components/FieldBackground';
+import PrefsProvider from '@/components/PrefsProvider';
 
 export const metadata: Metadata = {
   title: 'TradeEdge',
@@ -14,8 +15,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <FieldBackground />
-        {children}
+        <PrefsProvider>
+          <FieldBackground />
+          {children}
+        </PrefsProvider>
       </body>
     </html>
   );

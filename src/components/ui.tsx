@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { signOut } from '@/lib/auth/actions';
+import SettingsBar from './SettingsBar';
 
 export const btn = 'pixel-btn';
 export const btnGhost = 'pixel-btn-ghost';
@@ -62,6 +63,7 @@ export function AppShell({ email, children }: { email?: string | null; children:
           . League data from Sleeper. Stats from nflverse.{' '}
           <Link href="/status" className="underline">Status</Link>
         </span>
+        <SettingsBar />
       </footer>
     </div>
   );

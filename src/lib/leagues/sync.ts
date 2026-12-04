@@ -1,6 +1,6 @@
 import { applyOverride, normalizeFormat } from '../format';
 import {
-  getLeague, getLeagueRosters, getLeagueTradedPicks, getLeagueUsers,
+  getLeague, getLeagueRosters, getLeagueTradedPicks, getLeagueUsers, getUser,
 } from '../sources/sleeper';
 import type { Db } from '../supabase/admin';
 import type { LeagueFormat } from '../types';
@@ -37,7 +37,16 @@ export async function syncLeague(
   if (!league || !rosters) throw new Error('Sleeper did not return that league');
   if ((league.season ?? '') === '') throw new Error('Unexpected Sleeper response');
 
-  const built = buildLeagueRecords({ league, rosters, users: users ?? [], tradedPicks: tradedPicks ?? [], ...who });
+  // Managers who left the league are missing from its user list; look them up so their team is not nameless.
+  const known = new Set((users ?? []).map((u) => u.user_id));
+  const missing = [...new Set(rosters.map((r) => r.owner_id).filter((id): id is string => !!id && !known.has(id)))].slice(0, 30);
+  const extra = await Promise.all(missing.map((id) => getUser(id).catch(() => null)));
+  const allUsers = [
+    ...(users ?? []),
+    ...extra.filter((u): u is NonNullable<typeof u> => !!u).map((u) => ({ user_id: u.user_id, display_name: u.display_name, metadata: null })),
+  ];
+
+  const built = buildLeagueRecords({ league, rosters, users: allUsers, tradedPicks: tradedPicks ?? [], ...who });
 
   const { data: row, error } = await db
     .from('leagues')

@@ -73,6 +73,7 @@ export async function saveTrade(fd: FormData): Promise<void> {
       snapshot: { values },
     });
     if (error) throw new Error(error.message);
+    dest = `/leagues/${leagueId}/trades?celebrate=saved`;
   } catch (e) {
     dest = back(leagueId, msg(e));
   }
@@ -101,5 +102,5 @@ export async function setTradeStatus(fd: FormData): Promise<void> {
     .update({ status, status_updated_at: new Date().toISOString() })
     .eq('id', id)
     .eq('league_id', leagueId);
-  redirect(error ? back(leagueId, error.message) : `/leagues/${leagueId}/trades`);
+  redirect(error ? back(leagueId, error.message) : `/leagues/${leagueId}/trades${status === 'accepted' ? '?celebrate=accepted' : ''}`);
 }

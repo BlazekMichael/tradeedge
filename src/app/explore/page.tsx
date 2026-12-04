@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
+import PlayerSearch from '@/components/PlayerSearch';
 import QuadrantChart, { type ChartPoint } from '@/components/QuadrantChart';
 import { AppShell, Loading, Notice, TagBadge, btn } from '@/components/ui';
 import { applyOverride, formatKey, normalizeFormat, DEFAULT_FORMATS } from '@/lib/format';
@@ -61,6 +62,11 @@ async function Content({ searchParams }: { searchParams: SP }) {
     formats[0];
 
   const rows = await loadScores(chosen.id, chosen.season);
+
+  // Typeahead list: every scored player in this format, most valuable first so the likely names lead.
+  const suggestPool = [...rows]
+    .sort((a, b) => (b.fc_value ?? 0) - (a.fc_value ?? 0) || a.name.localeCompare(b.name))
+    .map((r) => ({ name: r.name, position: r.position, team: r.team }));
 
   const qs = (over: Record<string, string | null>) => {
     const p = new URLSearchParams();
@@ -137,14 +143,14 @@ async function Content({ searchParams }: { searchParams: SP }) {
       <div className="mt-5 flex flex-wrap items-center gap-2">
         {VIEWS.map((v) => (
           <Link key={v.id} href={qs({ view: v.id, player: null })}
-            className={`rounded-md px-3 py-1.5 text-sm ${query.view === v.id ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'border border-zinc-300'}`}>
+            className="pixel-pill" data-active={query.view === v.id}>
             {v.label} <span className="opacity-60">{viewCount[v.id]}</span>
           </Link>
         ))}
         <span className="mx-1 text-zinc-300">|</span>
         {[null, ...POSITIONS].map((p) => (
           <Link key={p ?? 'all'} href={qs({ pos: p, player: null })}
-            className={`rounded-md px-2.5 py-1.5 text-sm ${query.pos === p ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'border border-zinc-300'}`}>
+            className="pixel-pill" data-active={query.pos === p}>
             {p ?? 'All'}
           </Link>
         ))}
@@ -154,7 +160,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
           {query.pos && <input type="hidden" name="pos" value={query.pos} />}
           {league && <input type="hidden" name="league" value={league.id} />}
           {query.mine && <input type="hidden" name="mine" value="1" />}
-          <input name="q" defaultValue={query.q} placeholder="Search player" className="w-40 pixel-input dark:bg-zinc-900" />
+          <PlayerSearch players={suggestPool} defaultValue={query.q} />
           <button className={btn}>Search</button>
         </form>
       </div>

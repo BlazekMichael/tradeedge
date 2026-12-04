@@ -3,6 +3,7 @@ import { formatLabel } from '../explorer/logic';
 import { resolveFormatId } from '../leagues/sync';
 import type { Db } from '../supabase/admin';
 import type { LeagueFormat, Position } from '../types';
+import { teamLabel } from '../leagues/names';
 import { lineupValue } from './lineup';
 import { buildPickValuer, makePickAssets, projectedSlots, type FcPickRow } from './picks';
 import type { Asset, LeagueInput, Strategy, TeamInput } from './types';
@@ -42,7 +43,7 @@ export async function loadTradeInput(db: Db, leagueId: string): Promise<LoadedLe
 
   const { data: rosters, error: rErr } = await db
     .from('league_rosters')
-    .select('sleeper_roster_id,owner_name,team_name,wins,losses,ties,player_ids,reserve_ids,taxi_ids,is_mine')
+    .select('sleeper_roster_id,owner_sleeper_id,owner_name,team_name,wins,losses,ties,player_ids,reserve_ids,taxi_ids,is_mine')
     .eq('league_id', leagueId)
     .order('sleeper_roster_id');
   if (rErr) throw new Error(`league_rosters select: ${rErr.message}`);
@@ -110,7 +111,7 @@ export async function loadTradeInput(db: Db, leagueId: string): Promise<LoadedLe
     }
     return {
       rosterId: r.sleeper_roster_id,
-      name: r.team_name ?? r.owner_name ?? `Team ${r.sleeper_roster_id}`,
+      name: teamLabel(r),
       assets,
       wins: r.wins,
       losses: r.losses,

@@ -240,6 +240,27 @@ summary { font-family: var(--font-pixel); font-size: 0.55rem; text-transform: up
 ::-webkit-scrollbar-track { background: #f0e1c0; border-left: 3px solid var(--ink); }
 ::-webkit-scrollbar-thumb { background: var(--navy); border: 3px solid var(--ink); }
 
+/* Touchdown banner ---------------------------------------------------------- */
+.td-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; cursor: pointer; background: rgba(20, 18, 31, 0.45); }
+.td-card {
+  position: relative;
+  background: var(--paper, #fff1e8);
+  border: 4px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--ink);
+  padding: 1.4rem 1.6rem;
+  text-align: center;
+  max-width: calc(100vw - 2rem);
+  animation: td-pop 0.5s steps(5, end) both;
+}
+.td-title { font-family: var(--font-pixel); font-size: clamp(1rem, 5vw, 2rem); line-height: 1.4; color: #d6003f; text-shadow: 3px 3px 0 #ffec27; }
+.td-sub { margin-top: 0.6rem; font-size: 1.4rem; color: var(--ink); }
+.td-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.td-confetti span { position: absolute; top: -16px; animation: td-fall 2.2s steps(14, end) both; }
+@keyframes td-fall { to { transform: translateY(105vh); } }
+@keyframes td-pop { from { transform: scale(0.2); } to { transform: scale(1); } }
+
 @media (prefers-reduced-motion: reduce) {
   .blink { animation: none; }
+  .td-card { animation: none; }
+  .td-confetti { display: none; }
 }

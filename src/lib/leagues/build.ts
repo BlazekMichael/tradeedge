@@ -87,6 +87,8 @@ export function buildPicks(league: SleeperLeague, rosters: SleeperRoster[], trad
   return out;
 }
 
+import { cleanName } from './names';
+
 export function buildLeagueRecords(inp: BuildInput): BuiltLeague {
   const { league, rosters, users } = inp;
   const userById = new Map(users.map((u) => [u.user_id, u]));
@@ -105,8 +107,8 @@ export function buildLeagueRecords(inp: BuildInput): BuiltLeague {
     return {
       sleeper_roster_id: r.roster_id,
       owner_sleeper_id: r.owner_id,
-      owner_name: u?.display_name ?? null,
-      team_name: u?.metadata?.team_name ?? null,
+      owner_name: cleanName(u?.display_name),
+      team_name: cleanName(u?.metadata?.team_name),
       wins: s.wins ?? null,
       losses: s.losses ?? null,
       ties: s.ties ?? null,
