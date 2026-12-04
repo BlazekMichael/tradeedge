@@ -147,3 +147,10 @@ select player_name, value from fc_values_latest where is_pick order by player_na
 
 ## Phase 7b: start/sit and injury report
 `/leagues/[id]/lineup` ranks your lineup by expected and actual points per game with injury designations (`src/lib/trades/startsit.ts`), flags close calls, and suggests healthy replacements. The dashboard shows an injury report per league. The home page has a single Start button.
+
+## Phase 7c: league mates and trade history
+- `/leagues/[id]/teams`: every team ranked by trade fit (needs vs spare depth), with each team's best idea and a link to draft an offer (`src/lib/trades/mates.ts`).
+- `/leagues/[id]/history`: accepted trades and whether the market has since moved for or against you (`src/lib/trades/history.ts`).
+
+## Trade history from Sleeper
+`/leagues/[id]/history` now pulls completed trades from Sleeper (this season plus up to two earlier ones) and judges each by today's market values, with "then" values when FantasyCalc history reaches back that far (`src/lib/trades/transactions.ts`, `transactionsLoad.ts`). No migration.

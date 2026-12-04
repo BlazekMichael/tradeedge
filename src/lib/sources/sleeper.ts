@@ -25,6 +25,7 @@ export interface SleeperLeague {
   settings: Record<string, any>;
   scoring_settings: Record<string, number>;
   roster_positions: string[];
+  previous_league_id?: string | null;
 }
 
 export interface SleeperRoster {
@@ -86,3 +87,19 @@ export const getLeagueTradedPicks = (leagueId: string) =>
   fetchJson<SleeperTradedPick[]>(`${BASE}/league/${encodeURIComponent(leagueId)}/traded_picks`);
 /** ~5 MB. Sleeper asks for at most one call per day: cache in Postgres. */
 export const getAllPlayers = () => fetchJson<Record<string, SleeperPlayer>>(`${BASE}/players/nfl`);
+
+export interface SleeperTransaction {
+  transaction_id: string;
+  type: string;
+  status: string;
+  leg: number;
+  created: number;
+  roster_ids: number[];
+  adds: Record<string, number> | null;
+  drops: Record<string, number> | null;
+  draft_picks: Array<{ season: string; round: number; roster_id: number; previous_owner_id: number; owner_id: number }>;
+}
+
+/** One week of transactions (week 0 holds offseason moves). Empty when Sleeper has none. */
+export const getLeagueTransactions = (leagueId: string, week: number) =>
+  fetchJson<SleeperTransaction[] | null>(`${BASE}/league/${encodeURIComponent(leagueId)}/transactions/${week}`);
