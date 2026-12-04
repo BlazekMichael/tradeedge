@@ -141,3 +141,6 @@ select player_name, value from fc_values_latest where is_pick order by player_na
 - `/players/[id]`: score, value history chart, game log, and which of your leagues roster the player. Linked from the explorer ("Full profile").
 - Trade block (`/leagues/[id]/block`, migration `0008_trade_block.sql`): mark players to shop and see the best fair offer from each team (`src/lib/trades/shop.ts`).
 - Rookie board (`/leagues/[id]/rookies`): rookies ranked by market value in your format, plus the likely best player left at each of your picks.
+
+## Phase 7a: offer check
+`/leagues/[id]/offers`: pick a team and both sides of a deal, get a grade (market value plus lineup and future effect by your outlook), whether they could plausibly accept, and up to three counters (`src/lib/trades/evaluate.ts`).

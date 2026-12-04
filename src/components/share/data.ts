@@ -9,12 +9,12 @@ export function rowOf(a: Asset): CardRow {
   return { name: a.name, meta, value: a.value };
 }
 
-export function toCardData(s: { partnerName: string; give: Asset[]; get: Asset[]; deltaPct: number; kind: 'value' | 'need' | 'target' | 'saved' }): CardData {
+export function toCardData(s: { partnerName: string; give: Asset[]; get: Asset[]; deltaPct: number; kind: 'value' | 'need' | 'target' | 'offer' | 'saved' }): CardData {
   return {
     partner: s.partnerName,
     give: s.give.map(rowOf),
     get: s.get.map(rowOf),
     deltaPct: s.deltaPct,
-    kind: s.kind === 'value' ? 'Buy low / sell high' : s.kind === 'target' ? 'Target' : s.kind === 'saved' ? 'Saved idea' : 'Fills a need',
+    kind: s.kind === 'value' ? 'Buy low / sell high' : s.kind === 'target' ? 'Target' : s.kind === 'offer' ? 'Offer' : s.kind === 'saved' ? 'Saved idea' : 'Fills a need',
   };
 }

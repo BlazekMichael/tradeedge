@@ -49,7 +49,7 @@ export function SuggestionCard({ s, leagueId }: { s: Suggestion; leagueId: strin
           <h3>Trade with {s.partnerName}</h3>
           <StrategyBadge s={s.partnerStrategy} />
           <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900 dark:text-amber-100">
-            {s.kind === 'value' ? 'Buy low / sell high' : s.kind === 'target' ? 'Your target' : 'Fills a need'}
+            {s.kind === 'value' ? 'Buy low / sell high' : s.kind === 'target' ? 'Your target' : s.kind === 'offer' ? 'Offer check' : 'Fills a need'}
           </span>
         </div>
         <span className="text-xs text-zinc-500" title="Market value you receive compared with what you give, after a discount for multi-player packages">
