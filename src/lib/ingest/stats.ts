@@ -1,5 +1,8 @@
 import { parseCsv } from '../csv';
-import { fetchEpWeeklyCsv, fetchPlayerStatsCsv, fetchSnapCountsCsv } from '../sources/nflverse';
+import { fetchEpWeeklyCsv, fetchGamesCsv, fetchPlayerStatsCsv, fetchSnapCountsCsv } from '../sources/nflverse';
+import { defenseRatings } from '../context/defense';
+import { parseGames } from '../context/schedule';
+import { buildContext } from '../context/trend';
 import { getState } from '../sources/sleeper';
 import { seasonFromDate } from '../season';
 import type { Db } from '../supabase/admin';
@@ -48,6 +51,21 @@ export async function ingestStats(
   }
   const season = opts.season ?? (await resolveSeason());
 
+  // The schedule is independent of stats and needed for strength of schedule; a failure here only warns.
+  const scheduleWarnings: string[] = [];
+  let gameRows = 0;
+  try {
+    const gamesCsv = await fetchGamesCsv();
+    const games = gamesCsv ? parseGames(parseCsv(gamesCsv), season) : [];
+    if (games.length === 0) scheduleWarnings.push(`no ${season} games in the schedule file`);
+    else {
+      await upsertChunks(db, 'nfl_games', games, 'season,week,home_team', 500);
+      gameRows = games.length;
+    }
+  } catch (e) {
+    scheduleWarnings.push(`schedule not updated: ${e instanceof Error ? e.message : String(e)}`);
+  }
+
   const [statsCsv, epCsv, snapCsv] = await Promise.all([
     fetchPlayerStatsCsv(season),
     fetchEpWeeklyCsv(season),
@@ -71,6 +89,10 @@ export async function ingestStats(
 
   await upsertChunks(db, 'player_week_stats', weekRows, 'season,week,gsis_id', 1000);
   await upsertChunks(db, 'player_season_stats', seasonRows, 'season,gsis_id', 1000);
+  const contextRows = buildContext(weekRows);
+  const defenseRows = defenseRatings(weekRows);
+  await upsertChunks(db, 'player_context', contextRows, 'season,gsis_id', 1000);
+  await upsertChunks(db, 'defense_ratings', defenseRows, 'season,team,position', 500);
 
   const maxWeek = Math.max(...weekRows.map((r) => r.week));
   const epMaxWeek = Math.max(...ep.map((r) => Number(r.week)).filter(Number.isFinite));
@@ -86,7 +108,10 @@ export async function ingestStats(
       max_week: maxWeek,
       xfp_coverage: Number((withXfp / weekRows.length).toFixed(3)),
       snap_coverage: Number((weekRows.filter((r) => r.snap_pct != null).length / weekRows.length).toFixed(3)),
-      warnings,
+      context_rows: contextRows.length,
+      defense_rows: defenseRows.length,
+      schedule_games: gameRows,
+      warnings: [...warnings, ...scheduleWarnings],
     },
   };
 }

@@ -53,5 +53,7 @@ export const WAIVER_CONFIG = {
   strongBuyBonus: 1.0,
   buyBonus: 0.5,
   needBonus: 0.3,
+  /** Percentage points per 1.0 of context multiplier above or below 1 (a rising role is worth a bump). */
+  contextWeight: 6,
   maxResults: 15,
 };

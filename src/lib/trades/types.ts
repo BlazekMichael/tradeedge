@@ -1,3 +1,4 @@
+import type { AssetContext } from '../context/adjust';
 import type { Position } from '../types';
 
 export type Strategy = 'contender' | 'fringe' | 'rebuilder';
@@ -34,9 +35,17 @@ export interface Asset {
   /** Last season's fantasy points and expected points per game (players only), when known. */
   fpPg?: number | null;
   xfpPg?: number | null;
+  /** Role trend, injury and schedule context (players only). Absent when there is no data, which means neutral. */
+  context?: AssetContext | null;
 }
 
 export type PlayerAsset = Asset & { position: Position };
+/** Market value with context applied: how much he is worth to the roster that holds him. Never use this for deal fairness. */
+export const effValue = (a: Asset): number => a.value * (a.context?.mult ?? 1);
+
+/** Value-vs-production gap nudged by context: a rising role looks cheaper than it is, a shrinking one pricier. */
+export const effGap = (a: Asset): number | null => (a.gap == null ? null : a.gap + 50 * ((a.context?.mult ?? 1) - 1));
+
 export const isPlayer = (a: Asset): a is PlayerAsset => a.position !== 'PICK';
 
 export interface TeamInput {

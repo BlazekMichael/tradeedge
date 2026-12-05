@@ -1,5 +1,5 @@
 import { WAIVER_CONFIG as W } from './config';
-import { applyRoster, utilityPct } from './engine';
+import { applyRoster, contextLines, utilityPct } from './engine';
 import { lineupValue } from './lineup';
 import { buildProfiles } from './profile';
 import { isPlayer, type Asset, type LeagueInput } from './types';
@@ -45,7 +45,8 @@ export function rankWaivers(input: LeagueInput, freeAgents: Asset[]): WaiverPick
 
     const bonus = (fa.tag === 'strong_buy' ? W.strongBuyBonus : fa.tag === 'buy' ? W.buyBonus : 0) + (fillsNeed ? W.needBonus : 0);
     if (u.pct < W.minUtilityPct && !isBuy) continue;
-    const score = u.pct + bonus;
+    const ctxBonus = ((fa.context?.mult ?? 1) - 1) * W.contextWeight;
+    const score = u.pct + bonus + ctxBonus;
 
     const reasons: string[] = [];
     if (starts) {
@@ -58,7 +59,8 @@ export function rankWaivers(input: LeagueInput, freeAgents: Asset[]): WaiverPick
     if (fillsNeed) reasons.push(`Adds depth at ${fa.position}, a position where you are below the league.`);
     if (res.drops.length) reasons.push(`Your roster is full, so ${res.drops.map((a) => a.name).join(' and ')} would be released.`);
     if (fa.flags.includes('low_sample')) reasons.push('Small sample of games, so treat the numbers with care.');
-    if (fa.injury) reasons.push(`Listed as ${fa.injury}.`);
+    reasons.push(...contextLines([fa], '').map((x) => x.replace(`${fa.name}: `, '')));
+    if (fa.injury && !fa.context?.notes.some((n) => n.startsWith('Listed'))) reasons.push(`Listed as ${fa.injury}.`);
     if (reasons.length === 0) reasons.push('Modest upgrade to your depth.');
 
     out.push({

@@ -22,6 +22,7 @@ export interface PlayerWeekRow {
   week: number;
   gsis_id: string;
   team: string | null;
+  opponent_team?: string | null;
   position: Position;
   targets: number;
   carries: number;

@@ -1,3 +1,4 @@
+import { attachContext } from '../context/attach';
 import { applyOverride, normalizeFormat } from '../format';
 import { formatLabel } from '../explorer/logic';
 import { resolveFormatId } from '../leagues/sync';
@@ -60,7 +61,7 @@ export async function loadTradeInput(db: Db, leagueId: string): Promise<LoadedLe
   for (let i = 0; i < allIds.length; i += 150) {
     const chunk = allIds.slice(i, i + 150);
     const [p, v, s] = await Promise.all([
-      db.from('players').select('sleeper_id,full_name,position,team,age,injury_status').in('sleeper_id', chunk),
+      db.from('players').select('sleeper_id,full_name,position,team,age,injury_status,gsis_id').in('sleeper_id', chunk),
       formatId == null
         ? Promise.resolve({ data: [], error: null })
         : db.from('fc_values_latest').select('sleeper_id,value').eq('format_id', formatId).in('sleeper_id', chunk),
@@ -122,6 +123,10 @@ export async function loadTradeInput(db: Db, leagueId: string): Promise<LoadedLe
       activeCount,
     };
   });
+
+  // Role trend, injury and schedule context. Skipped quietly if the context tables are not there yet.
+  const gsisById = new Map<string, string | null>([...players].map(([id, p]) => [id, p.gsis_id ?? null]));
+  await attachContext(db, teams.flatMap((t) => t.assets), format.is_dynasty, gsisById);
 
   // Rookie picks (dynasty): value each pick from FantasyCalc by its projected draft slot.
   let pickCount = 0;

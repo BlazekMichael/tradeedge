@@ -7,7 +7,9 @@ import { formatKey, DEFAULT_FORMATS } from '@/lib/format';
 import { loadScoredFormats } from '@/lib/explorer/data';
 import { formatLabel, explain } from '@/lib/explorer/logic';
 import { teamLabel } from '@/lib/leagues/names';
+import { loadContexts } from '@/lib/context/load';
 import { loadPlayerProfile } from '@/lib/players/data';
+import { adminClient } from '@/lib/supabase/admin';
 import { summarizeValues, weekSummary } from '@/lib/players/series';
 import { userClient } from '@/lib/supabase/server';
 
@@ -15,6 +17,31 @@ type SP = Promise<Record<string, string | undefined>>;
 const ID = /^[0-9A-Za-z_-]{1,20}$/;
 const n0 = (n: number | null | undefined) => (n == null ? '—' : String(Math.round(n)));
 const n1 = (n: number | null | undefined) => (n == null ? '—' : n.toFixed(1));
+
+async function Outlook({ id, p, dynasty }: { id: string; p: { position: string | null; team: string | null; injury: string | null; gsisId: string | null }; dynasty: boolean }) {
+  let c: Awaited<ReturnType<typeof loadContexts>> extends Map<string, infer V> ? V | undefined : never;
+  try {
+    c = (await loadContexts(adminClient(), [{ sleeper_id: id, gsis_id: p.gsisId, position: p.position ?? 'WR', team: p.team, injury: p.injury }], dynasty)).get(id);
+  } catch {
+    return null;
+  }
+  if (!c) return null;
+  const pct = (x: number) => `${x >= 0 ? '+' : ''}${Math.round((x - 1) * 100)}%`;
+  return (
+    <section className="mt-4 border-[3px] border-ink bg-white p-4">
+      <h2 className="text-sm">Context</h2>
+      <p className="mt-2 text-base">
+        Value adjustment for role, injury and schedule: <span className="font-medium">{pct(c.mult)}</span>
+        {c.opp ? <> · next opponent {c.opp}{c.oppRatio != null ? ` (${c.oppRatio >= 1 ? 'allows' : 'holds'} ${Math.abs(Math.round((c.oppRatio - 1) * 100))}% ${c.oppRatio >= 1 ? 'more' : 'less'} than average)` : ''}</> : null}
+      </p>
+      {c.notes.length > 0 ? (
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-base">{c.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+      ) : (
+        <p className="mt-2 text-base text-zinc-500">Nothing unusual: steady role, no injury listed, average schedule.</p>
+      )}
+    </section>
+  );
+}
 
 async function YourLeagues({ id }: { id: string }) {
   let db: Awaited<ReturnType<typeof userClient>>;
@@ -162,6 +189,7 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
         )}
       </section>
 
+      <Suspense fallback={null}><Outlook id={id} p={{ position: p.position, team: p.team, injury: p.injury, gsisId: p.gsisId }} dynasty={f.format.is_dynasty} /></Suspense>
       <Suspense fallback={<Loading />}><YourLeagues id={id} /></Suspense>
     </AppShell>
   );

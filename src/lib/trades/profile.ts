@@ -3,7 +3,7 @@ import { agePoints } from '../scoring/valueGap';
 import { SKILL_POSITIONS, type Position } from '../types';
 import { TRADE_CONFIG } from './config';
 import { bestLineup } from './lineup';
-import type { Asset, LeagueInput, Strategy, TeamProfile } from './types';
+import { effValue, type Asset, type LeagueInput, type Strategy, type TeamProfile } from './types';
 
 /** Dynasty values lean on age; redraft ignores it. Roughly 0.7 (old RB) to 1.2 (young WR). */
 export function ageFactor(position: Position, age: number | null, dynasty: boolean): number {
@@ -13,7 +13,7 @@ export function ageFactor(position: Position, age: number | null, dynasty: boole
 
 /** Picks count at face value: they have no age curve. */
 export const futureValueOf = (assets: Asset[], dynasty: boolean): number =>
-  assets.reduce((s, a) => s + (a.position === 'PICK' ? a.value : a.value * ageFactor(a.position, a.age, dynasty)), 0);
+  assets.reduce((s, a) => s + (a.position === 'PICK' ? a.value : effValue(a) * ageFactor(a.position, a.age, dynasty)), 0);
 
 function quantile(sortedAsc: number[], q: number): number {
   if (sortedAsc.length === 0) return 0;
@@ -35,12 +35,12 @@ export function buildProfiles(input: LeagueInput): Profiles {
   const base = teams.map((t) => {
     const lineup = bestLineup(t.assets, slots);
     const posStrength: Record<Position, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
-    for (const a of lineup) posStrength[a.position] += a.value;
+    for (const a of lineup) posStrength[a.position] += effValue(a);
     const ages = lineup.map((a) => a.age).filter((x): x is number => x != null);
     return {
       t,
       lineup,
-      lineupValue: lineup.reduce((s, a) => s + a.value, 0),
+      lineupValue: lineup.reduce((s, a) => s + effValue(a), 0),
       futureValue: futureValueOf(t.assets, dynasty),
       ageAvg: ages.length ? mean(ages) : null,
       posStrength,

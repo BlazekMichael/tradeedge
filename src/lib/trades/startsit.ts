@@ -19,14 +19,37 @@ export function basePoints(a: Asset): number | null {
   return xfp ?? fp;
 }
 
-export interface Ranked { asset: PlayerAsset; points: number | null; adj: number; note: string | null; out: boolean }
+export interface Ranked {
+  asset: PlayerAsset;
+  points: number | null;
+  adj: number;
+  note: string | null;
+  out: boolean;
+  /** This week's opponent, how soft (above 1) or tough (below 1) it is for his position, and his role trend. */
+  opp: string | null;
+  oppRatio: number | null;
+  trend: 'rising' | 'steady' | 'falling' | null;
+  notes: string[];
+}
 
 export function rankPlayer(a: PlayerAsset): Ranked {
   const av = availability(a.injury);
   const base = basePoints(a);
   // No stats (rookies, returning players): fall back to a small value-based guess so they still sort sensibly.
   const pts = base ?? a.value / 700;
-  return { asset: a, points: base, adj: pts * av.factor, note: av.label, out: av.factor === 0 };
+  // With context, the week multiplier covers availability, this week's matchup and the recent role trend together.
+  const mult = a.context ? a.context.weekMult : av.factor;
+  return {
+    asset: a,
+    points: base,
+    adj: pts * mult,
+    note: av.label,
+    out: av.factor === 0,
+    opp: a.context?.opp ?? null,
+    oppRatio: a.context?.oppRatio ?? null,
+    trend: a.context?.trend ?? null,
+    notes: a.context?.notes ?? [],
+  };
 }
 
 export interface SlotPick { slot: string; pick: Ranked | null; swap: Ranked | null }

@@ -2,7 +2,7 @@ import { TRADE_CONFIG as C, FINDER_CONFIG as F } from './config';
 import { applyRoster, explainFor, explainThem, sumSorted, utilityPct, vwGap } from './engine';
 import { lineupValue } from './lineup';
 import { buildProfiles } from './profile';
-import { isPlayer, type Asset, type LeagueInput, type Suggestion } from './types';
+import { effGap, isPlayer, type Asset, type LeagueInput, type Suggestion } from './types';
 
 export type Verdict = 'great' | 'good' | 'fair' | 'poor';
 
@@ -109,7 +109,7 @@ export function evaluateOffer(input: LeagueInput, partnerId: number, giveIds: st
   const getSet = new Set(s.get.map((a) => a.id));
   const byValue = (a: Asset, b: Asset) => b.value - a.value || a.id.localeCompare(b.id);
   const myPool = meTeam.assets.filter((a) => a.value >= minTradeValue && a.tag !== 'elite_core' && !giveSet.has(a.id)).sort(byValue).slice(0, 8);
-  const theirPool = team.assets.filter((a) => a.value >= minTradeValue && !getSet.has(a.id)).sort((a, b) => (b.gap ?? -999) - (a.gap ?? -999) || byValue(a, b)).slice(0, 8);
+  const theirPool = team.assets.filter((a) => a.value >= minTradeValue && !getSet.has(a.id)).sort((a, b) => (effGap(b) ?? -999) - (effGap(a) ?? -999) || byValue(a, b)).slice(0, 8);
 
   const tries: Array<[Asset[], Asset[]]> = [];
   if (s.get.length < C.maxGet) for (const t of theirPool) tries.push([s.give, [...s.get, t]]);

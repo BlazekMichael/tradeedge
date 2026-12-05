@@ -20,4 +20,7 @@ export const fetchEpWeeklyCsv = (season: number) => fetchText(`${FFOPP}/ep_weekl
 export const fetchSnapCountsCsv = (season: number) =>
   fetchText(`${NFLVERSE}/snap_counts/snap_counts_${season}.csv`, true);
 
+/** The league schedule, every season in one file. */
+export const fetchGamesCsv = () => fetchText(`${NFLVERSE}/schedules/games.csv`, true);
+
 export const fetchPlayerIdsCsv = () => fetchText(PLAYER_IDS_URL);

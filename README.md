@@ -163,3 +163,14 @@ select player_name, value from fc_values_latest where is_pick order by player_na
 ## Scoreboard and cleanup
 - The stadium scoreboard in the stands shows your record in each linked league (`src/components/StadiumBoard.tsx`, `BoardView.tsx`, `src/lib/board.ts`). Records update when you refresh a league from Sleeper.
 - Cleanup: friendly error and not-found pages, tool pages link back to the Tools hub, shared `UUID` check in `src/lib/ids.ts`, unused code removed.
+
+## Context: recent role, injuries and schedule
+Market value alone lags real situations (a backup taking over a backfield, an injury, a brutal schedule). The app now adjusts how much a roster *wants* a player, while deal fairness still uses market value.
+
+- **Role trend** (`src/lib/context/trend.ts`): expected points and snap share over the last 4 games, newest weighted most, against the season average. Labels: rising, steady, falling.
+- **Schedule** (`defense.ts`, `schedule.ts`): points each defense allows to each position relative to average (shrunk early in the season), applied to the next 4 opponents. Weaker effect in dynasty.
+- **Injuries and absences** (`adjust.ts`): Out/IR cut value heavily in redraft and lightly in dynasty; long absences without a designation are flagged.
+- All weights live in `CONTEXT_CONFIG` (`adjust.ts`) and `TREND_CONFIG` (`trend.ts`). Multiplier is clamped to 0.5 to 1.3.
+- Used by: trade ideas and targets, offer check, trade block, waivers, start/sit (this week's matchup too), and the player page.
+
+Setup: run `supabase/migrations/0009_context.sql`, then `npm run sync -- nflverse --force` to fill the new tables. Until then everything works exactly as before (no context).

@@ -24,7 +24,7 @@ async function Content({ params }: { params: Params }) {
 
   const me = loaded.input.teams.find((t) => t.isMine);
   const ready = loaded.hasValues && !!me;
-  const picks = ready ? rankWaivers(loaded.input, await loadFreeAgents(loaded)) : [];
+  const picks = ready ? rankWaivers(loaded.input, await loadFreeAgents(loaded, supabase, loaded.input.dynasty)) : [];
 
   return (
     <AppShell email={user.email ?? ''}>

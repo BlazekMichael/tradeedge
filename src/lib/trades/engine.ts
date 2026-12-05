@@ -3,7 +3,7 @@ import type { Position } from '../types';
 import { TRADE_CONFIG as C } from './config';
 import { bestLineup, lineupValue } from './lineup';
 import { buildProfiles, futureValueOf } from './profile';
-import { isPlayer, type Asset, type LeagueInput, type Strategy, type Suggestion, type TeamInput, type TeamProfile } from './types';
+import { effGap, effValue, isPlayer, type Asset, type LeagueInput, type Strategy, type Suggestion, type TeamInput, type TeamProfile } from './types';
 
 const SELL = ['sell', 'strong_sell'];
 const BUY = ['buy', 'strong_buy'];
@@ -23,7 +23,7 @@ function combos<T>(arr: T[], k: number): T[][] {
 export function vwGap(assets: Asset[]): number {
   const tot = assets.reduce((s, a) => s + a.value, 0);
   if (tot <= 0) return 0;
-  return assets.reduce((s, a) => s + (a.gap ?? 0) * a.value, 0) / tot;
+  return assets.reduce((s, a) => s + (effGap(a) ?? 0) * a.value, 0) / tot;
 }
 
 /**
@@ -69,7 +69,7 @@ export function utilityPct(
   strategy: Strategy,
 ): { pct: number; lineup: Asset[] } {
   const lineup = bestLineup(after, slots);
-  const L1 = lineup.reduce((s, a) => s + a.value, 0);
+  const L1 = lineup.reduce((s, a) => s + effValue(a), 0);
   const F1 = futureValueOf(after, dynasty);
   const dL = (L1 - before.lineup) / Math.max(before.lineup, 1);
   const dF = (F1 - before.future) / Math.max(before.future, 1);
@@ -78,6 +78,16 @@ export function utilityPct(
 }
 
 const names = (xs: Asset[]) => xs.map((a) => a.name).join(' + ');
+
+/** Context notes worth showing for these players: role changes, schedule and injuries, one or two per player. */
+export function contextLines(assets: Asset[], prefix: string): string[] {
+  const out: string[] = [];
+  for (const a of assets) {
+    if (!isPlayer(a) || !a.context) continue;
+    for (const n of a.context.notes.slice(0, 2)) out.push(`${prefix}${a.name}: ${n}`);
+  }
+  return out;
+}
 const sign = (n: number) => (n >= 0 ? `+${n.toFixed(1)}` : n.toFixed(1));
 
 export function explainFor(
@@ -127,8 +137,10 @@ export function explainFor(
   if (myDrops.length) {
     out.push(`Roster limit: you would need to release ${names(myDrops)}${myDrops.every((a) => a.value === 0) ? ' (no market value)' : ''}.`);
   }
+  out.push(...contextLines(s.give, 'Giving up '));
+  out.push(...contextLines(s.get, 'Getting '));
   for (const a of s.get) {
-    if (a.injury) out.push(`Check status: ${a.name} is listed ${a.injury}.`);
+    if (a.injury && !a.context?.notes.some((n) => n.startsWith('Listed'))) out.push(`Check status: ${a.name} is listed ${a.injury}.`);
     if (a.flags.includes('low_sample')) out.push(`${a.name} has a small sample of games, so his numbers are less certain.`);
   }
   return out;
@@ -196,9 +208,10 @@ export function suggestTrades(input: LeagueInput): TradeResult {
 
   const giveCands = (() => {
     const eligible = meTeam.assets.filter((a) => a.value >= minTradeValue && a.tag !== 'elite_core' && !(a.tag && BUY.includes(a.tag)));
-    const sells = eligible.filter((a) => a.tag && SELL.includes(a.tag));
+    const fading = (a: Asset) => isPlayer(a) && (a.context?.mult ?? 1) <= 0.9;
+    const sells = eligible.filter((a) => (a.tag && SELL.includes(a.tag)) || fading(a));
     const depth = eligible.filter((a) => isPlayer(a) && !myLineup.has(a.id) && me.surplus.includes(a.position) && !sells.includes(a));
-    const rank = (a: Asset) => (a.tag && SELL.includes(a.tag) ? 1 : 0);
+    const rank = (a: Asset) => (a.tag && SELL.includes(a.tag) ? 1 : 0) + (fading(a) ? 1 : 0);
     const players = [...sells, ...depth]
       .sort((a, b) => rank(b) - rank(a) || b.value - a.value || a.id.localeCompare(b.id))
       .slice(0, C.poolGive);
@@ -223,9 +236,10 @@ export function suggestTrades(input: LeagueInput): TradeResult {
           a.tag !== 'elite_core' &&
           a.tag !== 'fade' &&
           !(a.tag && SELL.includes(a.tag)) &&
-          ((a.tag && BUY.includes(a.tag)) || me.needs.includes(a.position as never)),
+          (a.context?.mult ?? 1) >= 0.85 &&
+          ((a.tag && BUY.includes(a.tag)) || (a.context?.mult ?? 1) >= 1.12 || me.needs.includes(a.position as never)),
       )
-      .sort((a, b) => (b.gap ?? -999) - (a.gap ?? -999) || b.value - a.value || a.id.localeCompare(b.id))
+      .sort((a, b) => (effGap(b) ?? -999) - (effGap(a) ?? -999) || b.value - a.value || a.id.localeCompare(b.id))
       .slice(0, C.poolGet);
     const pickGets = team.assets
       .filter((a) => !isPlayer(a) && a.value >= minTradeValue)

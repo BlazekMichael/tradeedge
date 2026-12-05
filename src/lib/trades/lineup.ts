@@ -1,5 +1,5 @@
 import type { Position } from '../types';
-import { isPlayer, type Asset, type PlayerAsset } from './types';
+import { effValue, isPlayer, type Asset, type PlayerAsset } from './types';
 
 /** Which positions may fill each Sleeper roster slot. Kickers, defenses and IDP slots are ignored. */
 export const ELIGIBLE: Record<string, Position[]> = {
@@ -25,7 +25,7 @@ export function startingSlots(rosterPositions: string[]): string[] {
  * eligible player left. Greedy is exact for strict slots and near-optimal for flex slots.
  */
 export function bestLineup(assets: Asset[], rosterPositions: string[]): PlayerAsset[] {
-  const pool = assets.filter(isPlayer).sort((a, b) => b.value - a.value || a.id.localeCompare(b.id));
+  const pool = assets.filter(isPlayer).sort((a, b) => effValue(b) - effValue(a) || a.id.localeCompare(b.id));
   const used = new Set<string>();
   const out: PlayerAsset[] = [];
   for (const slot of startingSlots(rosterPositions)) {
@@ -40,4 +40,4 @@ export function bestLineup(assets: Asset[], rosterPositions: string[]): PlayerAs
 }
 
 export const lineupValue = (assets: Asset[], rosterPositions: string[]): number =>
-  bestLineup(assets, rosterPositions).reduce((s, a) => s + a.value, 0);
+  bestLineup(assets, rosterPositions).reduce((s, a) => s + effValue(a), 0);

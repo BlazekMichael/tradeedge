@@ -2,7 +2,7 @@ import { FINDER_CONFIG as F, TRADE_CONFIG as C } from './config';
 import { applyRoster, explainFor, explainThem, sumSorted, utilityPct, vwGap } from './engine';
 import { lineupValue } from './lineup';
 import { buildProfiles } from './profile';
-import { isPlayer, type Asset, type LeagueInput, type Suggestion } from './types';
+import { effGap, isPlayer, type Asset, type LeagueInput, type Suggestion } from './types';
 
 export const SHOP_CONFIG = {
   /** Assets considered from each partner roster, best production-vs-market first. */
@@ -49,7 +49,7 @@ export function shopAsset(input: LeagueInput, assetId: string): ShopResult {
     const theirBefore = { lineup: partner.lineupValue, future: partner.futureValue };
     const pool = team.assets
       .filter((a) => a.value >= minTradeValue && a.tag !== 'elite_core')
-      .sort((a, b) => (b.gap ?? -999) - (a.gap ?? -999) || b.value - a.value || a.id.localeCompare(b.id))
+      .sort((a, b) => (effGap(b) ?? -999) - (effGap(a) ?? -999) || b.value - a.value || a.id.localeCompare(b.id))
       .slice(0, SHOP_CONFIG.partnerPool);
     const getSets: Asset[][] = [...pool.map((a) => [a]), ...pairs(pool)];
 

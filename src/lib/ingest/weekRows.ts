@@ -65,6 +65,7 @@ export function buildWeekRows(i: WeekInputs): PlayerWeekRow[] {
       week,
       gsis_id: gsis,
       team: r.team || null,
+      opponent_team: r.opponent_team || null,
       position: position as Position,
       targets: num(r.targets) ?? 0,
       carries,

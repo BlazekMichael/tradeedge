@@ -18,6 +18,25 @@ describe('availability', () => {
   });
 });
 
+const ctx = (o: any = {}) => ({ mult: 1, weekMult: 1, trend: null, roleTrend: null, xfpRecent: null, xfpSeason: null, snapRecent: null, snapSeason: null, opp: null, oppRatio: null, sos: null, sosGames: 0, notes: [], ...o });
+
+describe('startSit with context', () => {
+  it('prefers a soft matchup and a growing role over a slightly better player in a tough spot', () => {
+    const slots = ['RB', 'BN'];
+    const tough = P('tough', 'RB', 14, { context: ctx({ weekMult: 0.9, opp: 'JAX', oppRatio: 0.84 }) });
+    const soft = P('soft', 'RB', 13, { context: ctx({ weekMult: 1.1, trend: 'rising', opp: 'CAR', oppRatio: 1.2 }) });
+    const r = startSit([tough, soft], slots);
+    expect(r.slots[0].pick?.asset.id).toBe('soft');
+    expect(r.slots[0].pick?.opp).toBe('CAR');
+    expect(r.slots[0].pick?.trend).toBe('rising');
+  });
+  it('still never starts an Out player even with a great matchup', () => {
+    const out = P('out', 'RB', 30, { injury: 'Out', context: ctx({ weekMult: 0, opp: 'CAR', oppRatio: 1.3 }) });
+    const ok = P('ok', 'RB', 5);
+    expect(startSit([out, ok], ['RB', 'BN']).slots[0].pick?.asset.id).toBe('ok');
+  });
+});
+
 describe('startSit', () => {
   const roster = [P('qb', 'QB', 20), P('rb1', 'RB', 15), P('rb2', 'RB', 12), P('wr1', 'WR', 14), P('wr2', 'WR', 13), P('wr3', 'WR', 12.5), P('wr4', 'WR', 5)];
   it('fills slots from the best available and puts the rest on the bench', () => {

@@ -2,7 +2,7 @@ import { FINDER_CONFIG as F, TRADE_CONFIG as C } from './config';
 import { applyRoster, explainFor, explainThem, sumSorted, utilityPct, vwGap } from './engine';
 import { lineupValue } from './lineup';
 import { buildProfiles } from './profile';
-import { isPlayer, type Asset, type LeagueInput, type Suggestion, type TeamProfile } from './types';
+import { effGap, isPlayer, type Asset, type LeagueInput, type Suggestion, type TeamProfile } from './types';
 
 export type TargetProblem = 'not_found' | 'on_my_team' | 'no_partner_value' | null;
 
@@ -48,7 +48,7 @@ export function findTradesForTarget(input: LeagueInput, targetId: string): Targe
 
   const throwIns = team.assets
     .filter((a) => a.id !== targetId && a.value >= minTradeValue && a.tag !== 'elite_core')
-    .sort((a, b) => (b.gap ?? -999) - (a.gap ?? -999) || byValue(a, b))
+    .sort((a, b) => (effGap(b) ?? -999) - (effGap(a) ?? -999) || byValue(a, b))
     .slice(0, F.throwIns);
   const getSets: Asset[][] = [[target], ...throwIns.map((t) => [target, t])];
 
